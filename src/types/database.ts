@@ -1,5 +1,13 @@
 export type ThemePreference = "light" | "dark" | "system";
 
+export type PaymentMethod =
+  | "credit_card"
+  | "debit"
+  | "pix"
+  | "cash"
+  | "transfer"
+  | "boleto";
+
 export interface Profile {
   id: string;
   full_name: string;
@@ -48,6 +56,41 @@ export interface Card {
   closing_day: number;
   due_day: number;
   is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Transaction {
+  id: string;
+  user_id: string;
+  description: string;
+  total_amount: number;
+  purchase_date: string; // YYYY-MM-DD
+  type: "expense" | "income";
+  payment_method: PaymentMethod;
+  card_id: string | null;
+  account_id: string | null;
+  category_id: string | null;
+  is_installment: boolean;
+  total_installments: number;
+  is_recurring: boolean;
+  recurrence_day: number | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Installment {
+  id: string;
+  user_id: string;
+  transaction_id: string;
+  installment_number: number;
+  total_installments: number;
+  amount: number;
+  reference_month: number;
+  reference_year: number;
+  payment_status: "pending" | "paid" | "overdue";
+  invoice_id: string | null;
   created_at: string;
   updated_at: string;
 }

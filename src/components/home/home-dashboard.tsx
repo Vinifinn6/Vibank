@@ -1,0 +1,424 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowDownLeft,
+  Calendar,
+  ChevronRight,
+  CreditCard,
+  Plus,
+  Receipt,
+  Repeat,
+  Tags,
+} from "lucide-react";
+import { CardStudioModal } from "@/components/cards/card-studio-modal";
+import { PhysicalCard } from "@/components/cards/physical-card";
+import { useAppPreferences } from "@/components/providers/app-preferences-provider";
+import { SensitiveValue } from "@/components/ui/sensitive-value";
+import { getCategoryIcon } from "@/lib/category-icons";
+import {
+  formatCurrency,
+  formatTransactionDate,
+  getMonthLabel,
+  getPaymentMethodLabel,
+} from "@/lib/format";
+import type { Transaction } from "@/types/database";
+
+interface HomeDashboardProps {
+  recentTransactions: Transaction[];
+  monthlyExpenseTotal: number;
+  monthlyIncomeTotal: number;
+  monthlyCount: number;
+  spendByCardId: Record<string, number>;
+  currentMonthIndex: number;
+}
+
+export function HomeDashboard({
+  recentTransactions,
+  monthlyExpenseTotal,
+  monthlyIncomeTotal,
+  monthlyCount,
+  spendByCardId,
+  currentMonthIndex,
+}: HomeDashboardProps) {
+  const {
+    profile,
+    cards,
+    categories,
+    openQuickAdd,
+    openEditTransaction,
+  } = useAppPreferences();
+
+  const [isCardStudioOpen, setIsCardStudioOpen] = useState(false);
+
+  const categoryMap = useMemo(
+    () => new Map(categories.map((cat) => [cat.id, cat])),
+    [categories]
+  );
+
+  const cardMap = useMemo(
+    () => new Map(cards.map((c) => [c.id, c])),
+    [cards]
+  );
+
+  const totalCreditLimit = useMemo(
+    () => cards.reduce((sum, c) => sum + (Number(c.credit_limit) || 0), 0),
+    [cards]
+  );
+
+  const totalCardSpend = useMemo(
+    () =>
+      Object.values(spendByCardId).reduce((sum, amount) => sum + amount, 0),
+    [spendByCardId]
+  );
+
+  const limitUsagePercent =
+    totalCreditLimit > 0
+      ? Math.min(100, Math.round((totalCardSpend / totalCreditLimit) * 100))
+      : 0;
+
+  const monthName = getMonthLabel(currentMonthIndex);
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-section items-start">
+      {/* Coluna Esquerda / Principal */}
+      <div className="lg:col-span-7 flex flex-col gap-section min-w-0">
+        {/* Resumo Mensal: Total do Mes */}
+        <section aria-labelledby="monthly-summary-title">
+          <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-xl shadow-[var(--shadow-editorial)]">
+            <div className="flex flex-wrap items-center justify-between gap-gutter-sm mb-gutter-md">
+              <span
+                id="monthly-summary-title"
+                className="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant"
+              >
+                Total do Mês
+              </span>
+
+              <span className="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container">
+                <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span className="font-label text-label-sm tabular-nums">
+                  {monthName} · {monthlyCount}{" "}
+                  {monthlyCount === 1 ? "lançamento" : "lançamentos"}
+                </span>
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-baseline justify-between gap-gutter-md mb-gutter-lg">
+              <p className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface">
+                <SensitiveValue>
+                  {formatCurrency(monthlyExpenseTotal)}
+                </SensitiveValue>
+              </p>
+
+              {profile?.enable_income_balance && (
+                <span className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary dark:text-dark-primary">
+                  <ArrowDownLeft className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>Receitas:</span>
+                  <SensitiveValue>
+                    {formatCurrency(monthlyIncomeTotal)}
+                  </SensitiveValue>
+                </span>
+              )}
+            </div>
+
+            {/* Barra delicada de comprometimento do limite dos cartoes */}
+            <div className="flex flex-col gap-gutter-sm">
+              <div
+                role="progressbar"
+                aria-valuenow={limitUsagePercent}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label="Uso do limite total dos cartões"
+                className="w-full h-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high overflow-hidden"
+              >
+                <div
+                  style={{ width: `${limitUsagePercent}%` }}
+                  className={`h-full rounded-full transition-all duration-300 ${
+                    limitUsagePercent >= 85
+                      ? "bg-burnt-terracotta dark:bg-dark-tertiary"
+                      : "bg-light-primary dark:bg-dark-primary"
+                  }`}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <span className="font-body text-body-sm text-light-primary dark:text-dark-primary tabular-nums">
+                  {totalCreditLimit > 0
+                    ? `${limitUsagePercent}% do limite dos cartões em uso`
+                    : "Cadastre um cartão para acompanhar seu limite"}
+                </span>
+                {totalCreditLimit > 0 && (
+                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    <SensitiveValue>
+                      {formatCurrency(Math.max(0, totalCreditLimit - totalCardSpend))}
+                    </SensitiveValue>{" "}
+                    livres
+                  </span>
+                )}
+              </div>
+            </div>
+          </article>
+        </section>
+
+        {/* Meus Cartoes (Carrossel horizontal realista e clicavel) */}
+        <section
+          aria-labelledby="my-cards-title"
+          className="flex flex-col gap-gutter-md"
+        >
+          <div className="flex items-center justify-between gap-gutter-md">
+            <h2
+              id="my-cards-title"
+              className="font-display text-headline-md text-light-on-surface dark:text-dark-on-surface"
+            >
+              Meus Cartões
+            </h2>
+            <Link
+              href="/cartoes"
+              className="inline-flex items-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-editorial"
+            >
+              <span className="font-label text-label-lg">Gerenciar</span>
+              <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+            </Link>
+          </div>
+
+          <div className="flex gap-gutter-lg overflow-x-auto no-scrollbar snap-x snap-mandatory pb-gutter-xs">
+            {cards.map((card) => (
+              <div
+                key={card.id}
+                className="shrink-0 snap-start w-[calc(100%-24px)] sm:w-[320px]"
+              >
+                <Link
+                  href={`/cartoes/${card.id}`}
+                  className="block rounded-xl transition-editorial hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+                >
+                  <PhysicalCard
+                    name={card.name}
+                    holderName={card.holder_name}
+                    lastFourDigits={card.last_four_digits}
+                    bankStyle={card.bank_style}
+                    customColor={card.custom_color}
+                    customGradient={card.custom_gradient}
+                    closingDay={card.closing_day}
+                    dueDay={card.due_day}
+                    creditLimit={Number(card.credit_limit) || 0}
+                    currentSpend={spendByCardId[card.id] ?? 0}
+                    showFinancialSummary
+                  />
+                </Link>
+              </div>
+            ))}
+
+            {/* Card convidativo para abrir o Estudio de Cartoes */}
+            <div
+              className={`shrink-0 snap-start ${
+                cards.length === 0
+                  ? "w-full sm:w-[320px]"
+                  : "w-[260px] sm:w-[290px]"
+              }`}
+            >
+              <button
+                type="button"
+                onClick={() => setIsCardStudioOpen(true)}
+                className="aspect-[1.586/1] w-full rounded-xl p-5 sm:p-6 bg-light-surface-container-lowest dark:bg-dark-surface-container border border-dashed border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary dark:hover:border-dark-primary flex flex-col justify-between text-left transition-editorial group"
+              >
+                <div className="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high group-hover:bg-light-primary-container dark:group-hover:bg-dark-primary-container text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:text-light-on-primary-container dark:group-hover:text-dark-on-primary-container flex items-center justify-center transition-editorial">
+                  {cards.length === 0 ? (
+                    <CreditCard className="w-4 h-4" strokeWidth={1.5} />
+                  ) : (
+                    <Plus className="w-4 h-4" strokeWidth={1.5} />
+                  )}
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                    {cards.length === 0
+                      ? "Criar seu primeiro cartão"
+                      : "Adicionar novo cartão"}
+                  </span>
+                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Escolha o estilo do seu banco ou uma cor personalizada
+                  </span>
+                </div>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Coluna Direita / Secundaria */}
+      <div className="lg:col-span-5 flex flex-col gap-section min-w-0">
+        {/* Secao Ultimos Lancamentos */}
+        <section
+          aria-labelledby="recent-transactions-title"
+          className="flex flex-col gap-gutter-md"
+        >
+          <div className="flex items-center justify-between gap-gutter-md">
+            <h2
+              id="recent-transactions-title"
+              className="font-display text-headline-md text-light-on-surface dark:text-dark-on-surface"
+            >
+              Últimos Lançamentos
+            </h2>
+            <button
+              type="button"
+              onClick={() => openQuickAdd()}
+              className="inline-flex items-center gap-1 text-light-primary dark:text-dark-primary hover:opacity-80 font-label text-label-lg transition-editorial"
+            >
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
+              <span>Novo</span>
+            </button>
+          </div>
+
+          {recentTransactions.length === 0 ? (
+            <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-xl shadow-[var(--shadow-editorial)] flex flex-col items-center text-center gap-gutter-md py-10">
+              <div className="w-11 h-11 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center justify-center">
+                <Receipt className="w-5 h-5" strokeWidth={1.5} />
+              </div>
+              <div className="flex flex-col gap-1 max-w-xs">
+                <span className="font-title text-title-md">
+                  Nenhum lançamento registrado
+                </span>
+                <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Toque no botão + abaixo para registrar seu primeiro gasto à
+                  vista, parcelado ou recorrente.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openQuickAdd()}
+                className="inline-flex items-center gap-gutter-xs px-gutter-lg h-10 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg transition-editorial hover:opacity-95"
+              >
+                <Plus className="w-4 h-4" strokeWidth={1.5} />
+                <span>Registrar primeiro gasto</span>
+              </button>
+            </article>
+          ) : (
+            <ul className="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl px-gutter-lg divide-y divide-light-outline-variant dark:divide-dark-outline-variant shadow-[var(--shadow-editorial)]">
+              {recentTransactions.map((tx) => {
+                const category = tx.category_id
+                  ? categoryMap.get(tx.category_id)
+                  : null;
+                const card = tx.card_id ? cardMap.get(tx.card_id) : null;
+                const Icon = getCategoryIcon(category?.icon);
+                const isIncome = tx.type === "income";
+
+                const originLabel =
+                  tx.payment_method === "credit_card" && card
+                    ? card.name
+                    : getPaymentMethodLabel(tx.payment_method);
+
+                return (
+                  <li key={tx.id}>
+                    <button
+                      type="button"
+                      onClick={() => openEditTransaction(tx)}
+                      className="w-full py-gutter-md flex items-center justify-between gap-gutter-md text-left transition-editorial hover:opacity-80"
+                    >
+                      <div className="flex items-center gap-gutter-md min-w-0">
+                        {isIncome && !category ? (
+                          <div className="w-10 h-10 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center shrink-0">
+                            <ArrowDownLeft className="w-4 h-4" strokeWidth={1.5} />
+                          </div>
+                        ) : (
+                          <div
+                            className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                            style={
+                              category?.color
+                                ? {
+                                    backgroundColor: `${category.color}1F`,
+                                    color: category.color,
+                                  }
+                                : undefined
+                            }
+                          >
+                            <Icon className="w-4 h-4" strokeWidth={1.5} />
+                          </div>
+                        )}
+
+                        <div className="flex flex-col gap-0.5 min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-body text-body-md font-medium text-light-on-surface dark:text-dark-on-surface truncate">
+                              {tx.description}
+                            </span>
+                            {tx.is_installment && tx.total_installments > 1 && (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-[11px] leading-none tabular-nums">
+                                {tx.total_installments}x
+                              </span>
+                            )}
+                            {tx.is_recurring && (
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-[11px] leading-none">
+                                <Repeat className="w-2.5 h-2.5" strokeWidth={1.5} />
+                                <span>Fixo</span>
+                              </span>
+                            )}
+                          </div>
+                          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums truncate">
+                            {originLabel} · {formatTransactionDate(tx.purchase_date)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col items-end shrink-0">
+                        <span
+                          className={`font-title text-title-md ${
+                            isIncome
+                              ? "text-light-primary dark:text-dark-primary"
+                              : "text-light-on-surface dark:text-dark-on-surface"
+                          }`}
+                        >
+                          <SensitiveValue>
+                            {isIncome ? "+ " : "- "}
+                            {formatCurrency(Number(tx.total_amount))}
+                          </SensitiveValue>
+                        </span>
+                        {tx.is_installment && tx.total_installments > 1 && (
+                          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                            <SensitiveValue>
+                              {formatCurrency(
+                                Number(tx.total_amount) / tx.total_installments
+                              )}
+                            </SensitiveValue>
+                            /mês
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
+        {/* Atalho discreto para personalizar categorias */}
+        <Link
+          href="/ajustes/categorias"
+          className="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl px-gutter-lg py-gutter-md shadow-[var(--shadow-editorial)] flex items-center justify-between gap-gutter-md transition-editorial hover:border-light-primary/40 dark:hover:border-dark-primary/40"
+        >
+          <div className="flex items-center gap-gutter-md min-w-0">
+            <div className="w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant flex items-center justify-center shrink-0">
+              <Tags className="w-4 h-4" strokeWidth={1.5} />
+            </div>
+            <div className="flex flex-col min-w-0">
+              <span className="font-title text-title-md">
+                Personalizar Categorias
+              </span>
+              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                {categories.length} categorias ativas com ícones e cores
+              </span>
+            </div>
+          </div>
+          <ChevronRight
+            className="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+            strokeWidth={1.5}
+          />
+        </Link>
+      </div>
+
+      {/* Modal do Estudio de Cartoes acessivel direto pela Home */}
+      <CardStudioModal
+        isOpen={isCardStudioOpen}
+        onClose={() => setIsCardStudioOpen(false)}
+      />
+    </div>
+  );
+}

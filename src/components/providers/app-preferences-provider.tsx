@@ -7,12 +7,25 @@ import {
   useEffect,
   useMemo,
   useState,
+  type Dispatch,
   type ReactNode,
+  type SetStateAction,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { NotificationItem, Profile } from "@/types/database";
+import type {
+  Card,
+  Category,
+  NotificationItem,
+  Profile,
+  Transaction,
+} from "@/types/database";
 
 type ActiveTheme = "light" | "dark";
+
+export interface OpenQuickAddOptions {
+  defaultCardId?: string | null;
+  defaultType?: "expense" | "income";
+}
 
 interface AppPreferencesContextValue {
   theme: ActiveTheme;
@@ -25,8 +38,17 @@ interface AppPreferencesContextValue {
   notifications: NotificationItem[];
   unreadCount: number;
   markAllNotificationsRead: () => Promise<void>;
+  cards: Card[];
+  setCards: Dispatch<SetStateAction<Card[]>>;
+  categories: Category[];
+  setCategories: Dispatch<SetStateAction<Category[]>>;
   isQuickAddOpen: boolean;
   setIsQuickAddOpen: (open: boolean) => void;
+  editingTransaction: Transaction | null;
+  quickAddDefaults: OpenQuickAddOptions | null;
+  openQuickAdd: (options?: OpenQuickAddOptions) => void;
+  openEditTransaction: (transaction: Transaction) => void;
+  closeQuickAdd: () => void;
   isNotificationsOpen: boolean;
   setIsNotificationsOpen: (open: boolean) => void;
 }
@@ -39,16 +61,22 @@ interface AppPreferencesProviderProps {
   children: ReactNode;
   initialProfile?: Profile | null;
   initialNotifications?: NotificationItem[];
+  initialCards?: Card[];
+  initialCategories?: Category[];
 }
 
 export function AppPreferencesProvider({
   children,
   initialProfile = null,
   initialNotifications = [],
+  initialCards = [],
+  initialCategories = [],
 }: AppPreferencesProviderProps) {
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [notifications, setNotifications] =
     useState<NotificationItem[]>(initialNotifications);
+  const [cards, setCards] = useState<Card[]>(initialCards);
+  const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [theme, setThemeState] = useState<ActiveTheme>(() => {
     if (initialProfile?.theme_preference === "dark") return "dark";
     return "light";
@@ -56,10 +84,28 @@ export function AppPreferencesProvider({
   const [privacyMode, setPrivacyMode] = useState<boolean>(
     initialProfile?.privacy_mode ?? false
   );
-  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
+  const [isQuickAddOpen, setIsQuickAddOpenState] = useState(false);
+  const [editingTransaction, setEditingTransaction] =
+    useState<Transaction | null>(null);
+  const [quickAddDefaults, setQuickAddDefaults] =
+    useState<OpenQuickAddOptions | null>(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
 
-  // Sincroniza tema inicial com localStorage se nao houver preferencia salva no perfil
+  // Sincroniza dados quando o Server Component re-renderiza via router.refresh()
+  useEffect(() => {
+    setCards(initialCards);
+  }, [initialCards]);
+
+  useEffect(() => {
+    setCategories(initialCategories);
+  }, [initialCategories]);
+
+  useEffect(() => {
+    if (initialProfile) {
+      setProfile(initialProfile);
+    }
+  }, [initialProfile]);
+
   useEffect(() => {
     const storedTheme = window.localStorage.getItem("aureo-theme");
     const resolvedTheme: ActiveTheme =
@@ -83,13 +129,15 @@ export function AppPreferencesProvider({
   }, [initialProfile?.privacy_mode]);
 
   const persistProfileField = useCallback(
-    async (patch: Partial<Pick<Profile, "theme_preference" | "privacy_mode">>) => {
+    async (
+      patch: Partial<Pick<Profile, "theme_preference" | "privacy_mode">>
+    ) => {
       if (!profile?.id) return;
       try {
         const supabase = createClient();
         await supabase.from("profiles").update(patch).eq("id", profile.id);
       } catch {
-        // Persistencia silenciosa: mantem a experiencia fluida mesmo sem conexao momentanea
+        // Persistencia silenciosa
       }
     },
     [profile?.id]
@@ -134,6 +182,35 @@ export function AppPreferencesProvider({
     }
   }, [profile?.id]);
 
+  const openQuickAdd = useCallback((options?: OpenQuickAddOptions) => {
+    setEditingTransaction(null);
+    setQuickAddDefaults(options ?? null);
+    setIsQuickAddOpenState(true);
+  }, []);
+
+  const openEditTransaction = useCallback((transaction: Transaction) => {
+    setQuickAddDefaults(null);
+    setEditingTransaction(transaction);
+    setIsQuickAddOpenState(true);
+  }, []);
+
+  const closeQuickAdd = useCallback(() => {
+    setIsQuickAddOpenState(false);
+    setEditingTransaction(null);
+    setQuickAddDefaults(null);
+  }, []);
+
+  const setIsQuickAddOpen = useCallback(
+    (open: boolean) => {
+      if (open) {
+        openQuickAdd();
+      } else {
+        closeQuickAdd();
+      }
+    },
+    [openQuickAdd, closeQuickAdd]
+  );
+
   const unreadCount = useMemo(
     () => notifications.filter((item) => !item.is_read).length,
     [notifications]
@@ -151,8 +228,17 @@ export function AppPreferencesProvider({
       notifications,
       unreadCount,
       markAllNotificationsRead,
+      cards,
+      setCards,
+      categories,
+      setCategories,
       isQuickAddOpen,
       setIsQuickAddOpen,
+      editingTransaction,
+      quickAddDefaults,
+      openQuickAdd,
+      openEditTransaction,
+      closeQuickAdd,
       isNotificationsOpen,
       setIsNotificationsOpen,
     }),
@@ -166,7 +252,15 @@ export function AppPreferencesProvider({
       notifications,
       unreadCount,
       markAllNotificationsRead,
+      cards,
+      categories,
       isQuickAddOpen,
+      setIsQuickAddOpen,
+      editingTransaction,
+      quickAddDefaults,
+      openQuickAdd,
+      openEditTransaction,
+      closeQuickAdd,
       isNotificationsOpen,
     ]
   );

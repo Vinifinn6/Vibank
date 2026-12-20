@@ -7,6 +7,7 @@ import {
   BarChart2,
   Bell,
   Check,
+  CreditCard,
   Eye,
   EyeOff,
   Home,
@@ -15,11 +16,11 @@ import {
   Moon,
   Plus,
   Settings,
-  Sparkles,
   Sun,
   X,
 } from "lucide-react";
 import { useAppPreferences } from "@/components/providers/app-preferences-provider";
+import { QuickAddModal } from "@/components/transactions/quick-add-modal";
 import { formatHeaderDate, getFirstName, getInitials } from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 
@@ -30,6 +31,7 @@ interface AppShellProps {
 
 const NAV_ITEMS = [
   { href: "/", label: "Início", icon: Home },
+  { href: "/cartoes", label: "Cartões", icon: CreditCard },
   { href: "/parcelas", label: "Parcelas", icon: Layers },
   { href: "/relatorios", label: "Relatórios", icon: BarChart2 },
   { href: "/ajustes", label: "Ajustes", icon: Settings },
@@ -47,8 +49,7 @@ export function AppShell({ children, userEmail }: AppShellProps) {
     notifications,
     unreadCount,
     markAllNotificationsRead,
-    isQuickAddOpen,
-    setIsQuickAddOpen,
+    openQuickAdd,
     isNotificationsOpen,
     setIsNotificationsOpen,
   } = useAppPreferences();
@@ -107,7 +108,7 @@ export function AppShell({ children, userEmail }: AppShellProps) {
           {/* Acao Rapida Principal */}
           <button
             type="button"
-            onClick={() => setIsQuickAddOpen(true)}
+            onClick={() => openQuickAdd()}
             className="w-full h-11 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg inline-flex items-center justify-center gap-gutter-sm shadow-xs transition-editorial hover:opacity-95 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2"
           >
             <Plus className="w-4 h-4" strokeWidth={1.5} />
@@ -341,7 +342,7 @@ export function AppShell({ children, userEmail }: AppShellProps) {
           {/* Botao central "+" de acao rapida */}
           <button
             type="button"
-            onClick={() => setIsQuickAddOpen(true)}
+            onClick={() => openQuickAdd()}
             aria-label="Novo lançamento rápido"
             className="w-11 h-11 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-md inline-flex items-center justify-center transition-editorial hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 shrink-0"
           >
@@ -378,59 +379,8 @@ export function AppShell({ children, userEmail }: AppShellProps) {
         </div>
       </nav>
 
-      {/* Modal de Acao Rapida (Placeholder elegante da Etapa 1) */}
-      {isQuickAddOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="quick-add-modal-title"
-          className="fixed inset-0 z-50 bg-deep-charcoal/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-gutter-lg"
-          onClick={() => setIsQuickAddOpen(false)}
-        >
-          <div
-            className="w-full max-w-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-xl shadow-[var(--shadow-floating)] flex flex-col gap-gutter-lg"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-gutter-md">
-              <div className="flex flex-col gap-gutter-xs">
-                <span className="inline-flex items-center gap-gutter-xs self-start px-gutter-md py-gutter-xs rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm">
-                  <Sparkles className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  Próxima etapa
-                </span>
-                <h2
-                  id="quick-add-modal-title"
-                  className="font-display text-headline-md leading-tight"
-                >
-                  Novo lançamento rápido
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsQuickAddOpen(false)}
-                aria-label="Fechar janela"
-                className="w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-editorial"
-              >
-                <X className="w-4 h-4" strokeWidth={1.5} />
-              </button>
-            </div>
-
-            <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              A base visual, o banco de dados e sua autenticação já estão no ar.
-              Na Etapa 2, este botão abrirá o formulário completo para registrar
-              despesas à vista, parcelamentos nos seus cartões e gastos
-              recorrentes.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => setIsQuickAddOpen(false)}
-              className="w-full h-11 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg transition-editorial hover:opacity-95"
-            >
-              Entendi
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Modal de Lancamento Rapido (Etapa 2) */}
+      <QuickAddModal />
 
       {/* Drawer de Notificacoes */}
       {isNotificationsOpen && (

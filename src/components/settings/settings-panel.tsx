@@ -1,15 +1,19 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Camera,
   Check,
+  ChevronRight,
+  CreditCard,
   Eye,
   LogOut,
   Moon,
   SlidersHorizontal,
   Sun,
+  Tags,
   User,
 } from "lucide-react";
 import { useAppPreferences } from "@/components/providers/app-preferences-provider";
@@ -26,6 +30,8 @@ export function SettingsPanel({ userEmail }: SettingsPanelProps) {
   const {
     profile,
     setProfile,
+    cards,
+    categories,
     theme,
     setTheme,
     privacyMode,
@@ -296,6 +302,64 @@ export function SettingsPanel({ userEmail }: SettingsPanelProps) {
               <span>{isSavingProfile ? "Salvando..." : "Salvar perfil"}</span>
             </button>
           </form>
+        </article>
+
+        {/* Atalhos de Personalizacao: Categorias e Cartoes */}
+        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-xl shadow-[var(--shadow-editorial)] flex flex-col gap-gutter-md">
+          <h2 className="font-display text-headline-md">
+            Organização Pessoal
+          </h2>
+
+          <div className="flex flex-col divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+            <Link
+              href="/ajustes/categorias"
+              className="py-gutter-md flex items-center justify-between gap-gutter-md group transition-editorial hover:opacity-85"
+            >
+              <div className="flex items-center gap-gutter-md min-w-0">
+                <div className="w-10 h-10 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center shrink-0">
+                  <Tags className="w-4 h-4" strokeWidth={1.5} />
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-title-md">
+                    Gerenciar Categorias
+                  </span>
+                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                    {categories.length} categorias personalizáveis (ícones e cores)
+                  </span>
+                </div>
+              </div>
+              <ChevronRight
+                className="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+                strokeWidth={1.5}
+              />
+            </Link>
+
+            <Link
+              href="/cartoes"
+              className="py-gutter-md flex items-center justify-between gap-gutter-md group transition-editorial hover:opacity-85"
+            >
+              <div className="flex items-center gap-gutter-md min-w-0">
+                <div className="w-10 h-10 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container flex items-center justify-center shrink-0">
+                  <CreditCard className="w-4 h-4" strokeWidth={1.5} />
+                </div>
+                <div className="flex flex-col min-w-0">
+                  <span className="font-title text-title-md">
+                    Estúdio de Cartões
+                  </span>
+                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                    {cards.length}{" "}
+                    {cards.length === 1
+                      ? "cartão cadastrado"
+                      : "cartões cadastrados"}
+                  </span>
+                </div>
+              </div>
+              <ChevronRight
+                className="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+                strokeWidth={1.5}
+              />
+            </Link>
+          </div>
         </article>
       </div>
 
