@@ -1,0 +1,534 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aureo — Parcelas &amp; Alívio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'warm-linen': '#F7F5F0',
+        'pure-off-white': '#FFFFFF',
+        'warm-border': '#E8E3DA',
+        'deep-charcoal': '#1E1C1A',
+        'taupe-gray': '#7A746C',
+        'sage-green': '#4E6E58',
+        'burnt-terracotta': '#B85D43',
+        'golden-sand': '#C49A6C',
+        'card-plum': '#4A314D',
+        'card-plum-highlight': '#604264',
+        'card-terracotta': '#9E4F37',
+        'card-terracotta-highlight': '#B86349',
+        'card-black': '#22201E',
+        'card-black-highlight': '#33302D',
+        'light-primary': '#4E6E58',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#E3ECE5',
+        'light-on-primary-container': '#183624',
+        'light-secondary': '#C49A6C',
+        'light-on-secondary': '#1E1C1A',
+        'light-secondary-container': '#F5ECE1',
+        'light-on-secondary-container': '#462A06',
+        'light-tertiary': '#99452D',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#F9EAE5',
+        'light-on-tertiary-container': '#5C1905',
+        'light-surface': '#F7F5F0',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container': '#EFECE5',
+        'light-surface-container-high': '#E8E3DA',
+        'light-on-surface': '#1E1C1A',
+        'light-on-surface-variant': '#635E56',
+        'light-outline': '#7A746C',
+        'light-outline-variant': '#E8E3DA',
+        'light-error': '#99452D',
+        'light-on-error': '#FFFFFF',
+        'dark-primary': '#91B39A',
+        'dark-on-primary': '#183624',
+        'dark-primary-container': '#2E4D39',
+        'dark-on-primary-container': '#D5FADE',
+        'dark-secondary': '#ECBE8E',
+        'dark-on-secondary': '#2B1700',
+        'dark-secondary-container': '#5F401A',
+        'dark-on-secondary-container': '#FFEEDF',
+        'dark-tertiary': '#F78F72',
+        'dark-on-tertiary': '#3B0900',
+        'dark-tertiary-container': '#7A2F18',
+        'dark-on-tertiary-container': '#FFDBD1',
+        'dark-surface': '#151412',
+        'dark-surface-container-lowest': '#1A1816',
+        'dark-surface-container': '#1F1D1A',
+        'dark-surface-container-high': '#2A2723',
+        'dark-on-surface': '#F7F5F0',
+        'dark-on-surface-variant': '#B1AAA1',
+        'dark-outline': '#969087',
+        'dark-outline-variant': '#343029',
+        'dark-error': '#F78F72',
+        'dark-on-error': '#3B0900',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '20px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '28px',
+        'page-margin': '20px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Serif"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '46px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.75px', fontWeight: '600' }],
+        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.15px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '280ms',
+        'privacy-blur': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'privacy-blur': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'privacy-blur': 'ease-out',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    [hidden] { display: none !important; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .privacy-blurred {
+      filter: blur(7px);
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container">
+
+  <div class="min-h-[884px] flex flex-col pb-28" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <div class="w-full max-w-5xl mx-auto px-page-margin md:px-gutter-xl pt-gutter-xl flex-1 flex flex-col gap-section">
+
+      <!-- Cabeçalho minimalista (idêntico ao shell principal) -->
+      <header class="flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <img src="images/image_1.png" alt="Foto de perfil de Clara" class="w-11 h-11 rounded-full object-cover border border-light-outline-variant dark:border-dark-outline-variant shrink-0">
+          <div class="flex flex-col">
+            <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface leading-tight">Olá, Clara</h1>
+            <div class="inline-flex items-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">
+              <span data-design-text-token="body-sm" class="font-body text-body-sm tabular-nums">19 de Dez</span>
+              <span class="w-1 h-1 rounded-full bg-golden-sand inline-block shrink-0" aria-hidden="true"></span>
+              <span data-design-text-token="body-sm" class="font-display italic text-body-sm">Sábado</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <!-- Botão Modo Privacidade / Blur -->
+          <button id="privacy-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Ocultar ou exibir valores" aria-pressed="false" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="eye" id="privacy-icon-eye" class="lucide lucide-eye w-4 h-4" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="eye-off" id="privacy-icon-eye-off" class="lucide lucide-eye-off w-4 h-4 hidden" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"></path><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"></path><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"></path><path d="m2 2 20 20"></path></svg>
+          </button>
+
+          <!-- Botão Alternar Modo Claro / Escuro -->
+          <button id="theme-toggle" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Alternar modo claro ou escuro" aria-pressed="false" class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="moon" id="theme-icon-moon" class="lucide lucide-moon w-4 h-4" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="sun" id="theme-icon-sun" class="lucide lucide-sun w-4 h-4 hidden" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg>
+          </button>
+
+          <!-- Botão Notificações na posição mais à direita -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Notificações não lidas" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="bell" class="lucide lucide-bell w-4 h-4" aria-hidden="true"><path d="M10.268 21a2 2 0 0 0 3.464 0"></path><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"></path></svg>
+            <span data-component-id="badge-dot" data-component-type="badge" data-component-variant="dot" role="status" aria-label="Nova notificação" class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-burnt-terracotta ring-2 ring-light-surface-container-lowest dark:ring-dark-surface-container"></span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Grade principal responsiva -->
+      <main class="grid grid-cols-1 lg:grid-cols-12 gap-section items-start">
+
+        <!-- Coluna esquerda: Resumo + Linha do Tempo do Alívio + Simulador -->
+        <div class="lg:col-span-5 flex flex-col gap-gutter-xl min-w-0">
+
+          <!-- Card Superior: Comprometido este mês + Total restante -->
+          <section aria-labelledby="installments-summary-title">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-xl shadow-sm flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <span id="installments-summary-title" data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant">Comprometido em parcelas este mês</span>
+                <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" class="inline-flex items-center px-gutter-md py-gutter-xs rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">4 ativas</span>
+                </span>
+              </div>
+
+              <p data-sensitive-value data-design-text-token="headline-lg-mobile" class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface tabular-nums transition-all duration-privacy-blur">R$ 1.862,20</p>
+
+              <div class="pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Total restante somado</span>
+                <span data-sensitive-value data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums transition-all duration-privacy-blur">R$ 9.482,40</span>
+              </div>
+            </article>
+          </section>
+
+          <!-- Gráfico de barras minimalista: Linha do Tempo do Alívio (próximos 6 meses) -->
+          <section aria-labelledby="relief-timeline-title">
+            <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+              <div class="flex items-start justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-gutter-xs">
+                  <h2 id="relief-timeline-title" data-design-text-token="headline-md" class="font-display text-headline-md text-light-on-surface dark:text-dark-on-surface">Linha do Tempo do Alívio</h2>
+                  <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Projeção dos próximos 6 meses</p>
+                </div>
+                <span data-component-id="badge-highlight" data-component-type="badge" data-component-variant="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container shrink-0">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="trending-down" class="lucide lucide-trending-down w-3.5 h-3.5" aria-hidden="true"><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"></polyline><polyline points="16 17 22 17 22 11"></polyline></svg>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm tabular-nums">-65% até Mai</span>
+                </span>
+              </div>
+
+              <!-- Barras decrescentes -->
+              <div class="grid grid-cols-6 gap-gutter-sm items-end pt-gutter-sm" role="img" aria-label="Gráfico de barras mostrando redução gradual de parcelas de R$ 1.862 em Dezembro para R$ 649 em Maio">
+                <!-- Dez -->
+                <div class="flex flex-col items-center gap-gutter-sm">
+                  <span data-sensitive-value data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface tabular-nums transition-all duration-privacy-blur">1,9k</span>
+                  <div class="w-full h-28 flex items-end justify-center">
+                    <div class="w-full max-w-[36px] h-28 rounded-t-md bg-light-primary dark:bg-dark-primary"></div>
+                  </div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">Dez</span>
+                </div>
+
+                <!-- Jan -->
+                <div class="flex flex-col items-center gap-gutter-sm">
+                  <span data-sensitive-value data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums transition-all duration-privacy-blur">1,9k</span>
+                  <div class="w-full h-28 flex items-end justify-center">
+                    <div class="w-full max-w-[36px] h-28 rounded-t-md bg-light-primary/85 dark:bg-dark-primary/85"></div>
+                  </div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Jan</span>
+                </div>
+
+                <!-- Fev -->
+                <div class="flex flex-col items-center gap-gutter-sm">
+                  <span data-sensitive-value data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums transition-all duration-privacy-blur">1,5k</span>
+                  <div class="w-full h-28 flex items-end justify-center">
+                    <div class="w-full max-w-[36px] h-24 rounded-t-md bg-light-primary/70 dark:bg-dark-primary/70"></div>
+                  </div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Fev</span>
+                </div>
+
+                <!-- Mar -->
+                <div class="flex flex-col items-center gap-gutter-sm">
+                  <span data-sensitive-value data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums transition-all duration-privacy-blur">1,2k</span>
+                  <div class="w-full h-28 flex items-end justify-center">
+                    <div class="w-full max-w-[36px] h-16 rounded-t-md bg-light-primary/55 dark:bg-dark-primary/55"></div>
+                  </div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Mar</span>
+                </div>
+
+                <!-- Abr -->
+                <div class="flex flex-col items-center gap-gutter-sm">
+                  <span data-sensitive-value data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums transition-all duration-privacy-blur">1,2k</span>
+                  <div class="w-full h-28 flex items-end justify-center">
+                    <div class="w-full max-w-[36px] h-16 rounded-t-md bg-light-primary/40 dark:bg-dark-primary/40"></div>
+                  </div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Abr</span>
+                </div>
+
+                <!-- Mai -->
+                <div class="flex flex-col items-center gap-gutter-sm">
+                  <span data-sensitive-value data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary dark:text-dark-primary tabular-nums transition-all duration-privacy-blur">649</span>
+                  <div class="w-full h-28 flex items-end justify-center">
+                    <div class="w-full max-w-[36px] h-10 rounded-t-md bg-light-primary-container dark:bg-dark-primary-container border border-light-primary/30 dark:border-dark-primary/30"></div>
+                  </div>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary dark:text-dark-primary">Mai</span>
+                </div>
+              </div>
+
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant text-pretty">
+                Em março você libera R$ 645,00 mensais com a quitação de 2 compras.
+              </p>
+            </article>
+          </section>
+
+          <!-- Botão discreto "Simular nova compra parcelada" + Simulador expansível -->
+          <section aria-label="Simulação de compra parcelada" class="flex flex-col gap-gutter-md">
+            <button id="toggle-simulator-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" aria-expanded="false" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-md rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface transition-colors duration-state-change hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="calculator" class="lucide lucide-calculator w-4 h-4 text-light-primary dark:text-dark-primary" aria-hidden="true"><rect width="16" height="20" x="4" y="2" rx="2"></rect><line x1="8" x2="16" y1="6" y2="6"></line><line x1="16" x2="16" y1="14" y2="18"></line><path d="M16 10h.01"></path><path d="M12 10h.01"></path><path d="M8 10h.01"></path><path d="M12 14h.01"></path><path d="M8 14h.01"></path><path d="M12 18h.01"></path><path d="M8 18h.01"></path></svg>
+              <span data-design-text-token="label-lg" class="font-label text-label-lg">Simular nova compra parcelada</span>
+            </button>
+
+            <div id="simulator-panel" class="hidden bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-lg flex flex-col gap-gutter-md shadow-sm">
+              <div class="grid grid-cols-2 gap-gutter-md">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Valor total (R$)</span>
+                  <input id="sim-amount" type="number" value="1200" min="10" step="10" class="w-full rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-high px-gutter-md py-gutter-sm text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums focus:border-light-primary focus:ring-light-primary">
+                </label>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Parcelas</span>
+                  <input id="sim-installments" type="number" value="6" min="2" max="24" class="w-full rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-high px-gutter-md py-gutter-sm text-body-md text-light-on-surface dark:text-dark-on-surface tabular-nums focus:border-light-primary focus:ring-light-primary">
+                </label>
+              </div>
+              <div class="flex items-center justify-between pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Novo comprometimento mensal</span>
+                <span id="sim-result" data-design-text-token="title-md" class="font-title text-title-md text-light-primary dark:text-dark-primary tabular-nums">R$ 2.062,20/mês</span>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- Coluna direita: Lista limpa de compras parceladas -->
+        <div class="lg:col-span-7 flex flex-col gap-gutter-md min-w-0">
+          <div class="flex items-center justify-between gap-gutter-md">
+            <h2 data-design-text-token="headline-md" class="font-display text-headline-md text-light-on-surface dark:text-dark-on-surface">Compras Parceladas</h2>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">4 em andamento</span>
+          </div>
+
+          <ul data-component-id="list-leading-icon" data-component-type="list" data-component-variant="with-leading-icon" class="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl px-gutter-lg divide-y divide-light-outline-variant dark:divide-dark-outline-variant shadow-sm">
+
+            <!-- Parcela 1: Fone Studio -->
+            <li class="py-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <div class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="smartphone" class="lucide lucide-smartphone w-4 h-4" aria-hidden="true"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path d="M12 18h.01"></path></svg>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span data-design-text-token="body-md" class="font-body text-body-md font-medium text-light-on-surface dark:text-dark-on-surface">iPhone 15 Pro</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Black Matte · Quita em Ago 2027</span>
+                  </div>
+                </div>
+                <span data-sensitive-value data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums shrink-0 transition-all duration-privacy-blur">R$ 325,00</span>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs">
+                <div role="progressbar" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100" aria-label="4 de 12 parcelas pagas" class="w-full h-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high overflow-hidden">
+                  <div class="h-full w-4/12 rounded-full bg-light-primary dark:bg-dark-primary"></div>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">4 de 12 pagas</span>
+                  <span data-sensitive-value data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums transition-all duration-privacy-blur">Restam R$ 2.600,00</span>
+                </div>
+              </div>
+            </li>
+
+            <!-- Parcela 2: Monitor Studio -->
+            <li class="py-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <div class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="laptop" class="lucide lucide-laptop w-4 h-4" aria-hidden="true"><path d="M20 16V7a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9m16 0H4m16 0 1.28 2.55a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45L4 16"></path></svg>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span data-design-text-token="body-md" class="font-body text-body-md font-medium text-light-on-surface dark:text-dark-on-surface">Monitor Studio</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Roxo Essencial · Quita em Jul 2027</span>
+                  </div>
+                </div>
+                <span data-sensitive-value data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums shrink-0 transition-all duration-privacy-blur">R$ 649,00</span>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs">
+                <div role="progressbar" aria-valuenow="30" aria-valuemin="0" aria-valuemax="100" aria-label="3 de 10 parcelas pagas" class="w-full h-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high overflow-hidden">
+                  <div class="h-full w-[30%] rounded-full bg-light-primary dark:bg-dark-primary"></div>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">3 de 10 pagas</span>
+                  <span data-sensitive-value data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums transition-all duration-privacy-blur">Restam R$ 4.543,00</span>
+                </div>
+              </div>
+            </li>
+
+            <!-- Parcela 3: Passagem Serra Gaúcha -->
+            <li class="py-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <div class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="plane" class="lucide lucide-plane w-4 h-4" aria-hidden="true"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path></svg>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span data-design-text-token="body-md" class="font-body text-body-md font-medium text-light-on-surface dark:text-dark-on-surface">Passagem Serra Gaúcha</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Roxo Essencial · Quita em Jul 2027</span>
+                  </div>
+                </div>
+                <span data-sensitive-value data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums shrink-0 transition-all duration-privacy-blur">R$ 568,20</span>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs">
+                <div role="progressbar" aria-valuenow="42" aria-valuemin="0" aria-valuemax="100" aria-label="5 de 12 parcelas pagas" class="w-full h-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high overflow-hidden">
+                  <div class="h-full w-5/12 rounded-full bg-light-primary dark:bg-dark-primary"></div>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">5 de 12 pagas</span>
+                  <span data-sensitive-value data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums transition-all duration-privacy-blur">Restam R$ 3.977,40</span>
+                </div>
+              </div>
+            </li>
+
+            <!-- Parcela 4: Luminária Linho -->
+            <li class="py-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-md">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <div class="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="armchair" class="lucide lucide-armchair w-4 h-4" aria-hidden="true"><path d="M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"></path><path d="M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-9a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"></path><path d="M5 18v2"></path><path d="M19 18v2"></path></svg>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span data-design-text-token="body-md" class="font-body text-body-md font-medium text-light-on-surface dark:text-dark-on-surface">Luminária Linho</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-primary dark:text-dark-primary">Roxo Essencial · Quita em Abr 2027</span>
+                  </div>
+                </div>
+                <span data-sensitive-value data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums shrink-0 transition-all duration-privacy-blur">R$ 320,00</span>
+              </div>
+
+              <div class="flex flex-col gap-gutter-xs">
+                <div role="progressbar" aria-valuenow="33" aria-valuemin="0" aria-valuemax="100" aria-label="2 de 6 parcelas pagas" class="w-full h-1.5 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high overflow-hidden">
+                  <div class="h-full w-2/6 rounded-full bg-light-primary dark:bg-dark-primary"></div>
+                </div>
+                <div class="flex items-center justify-between gap-gutter-sm">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">2 de 6 pagas</span>
+                  <span data-sensitive-value data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums transition-all duration-privacy-blur">Restam R$ 1.280,00</span>
+                </div>
+              </div>
+            </li>
+
+          </ul>
+        </div>
+
+      </main>
+    </div>
+
+    <!-- Barra de navegação inferior flutuante (Parcelas ativa) -->
+    <nav aria-label="Navegação principal" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-md z-40">
+      <div class="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-full px-gutter-md py-gutter-sm shadow-lg flex items-center justify-between gap-gutter-xs">
+
+        <a href="../home-dashboard/HomeDashboard.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs px-gutter-xs sm:px-gutter-sm min-w-0 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="home" class="lucide lucide-home w-5 h-5" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"></path><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Início</span>
+        </a>
+
+        <a href="#parcelas" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs px-gutter-xs sm:px-gutter-sm min-w-0 text-light-primary dark:text-dark-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="layers" class="lucide lucide-layers w-5 h-5" aria-hidden="true"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Parcelas</span>
+        </a>
+
+        <!-- Botão central destacado para novo lançamento rápido -->
+        <button id="quick-add-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" aria-label="Novo lançamento rápido" class="w-11 h-11 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-md inline-flex items-center justify-center transition-transform duration-state-change hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="plus" class="lucide lucide-plus w-5 h-5" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+        </button>
+
+        <a href="#relatorios" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs px-gutter-xs sm:px-gutter-sm min-w-0 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="bar-chart-2" class="lucide lucide-bar-chart-2 w-5 h-5" aria-hidden="true"><line x1="18" x2="18" y1="20" y2="10"></line><line x1="12" x2="12" y1="20" y2="4"></line><line x1="6" x2="6" y1="20" y2="14"></line></svg>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Relatórios</span>
+        </a>
+
+        <a href="#ajustes" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs px-gutter-xs sm:px-gutter-sm min-w-0 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-colors duration-state-change">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-lucide="settings" class="lucide lucide-settings w-5 h-5" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Ajustes</span>
+        </a>
+
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+
+      // Modo Privacidade / Blur
+      const privacyBtn = document.getElementById('privacy-toggle');
+      const eyeIcon = document.getElementById('privacy-icon-eye');
+      const eyeOffIcon = document.getElementById('privacy-icon-eye-off');
+      const sensitiveNodes = document.querySelectorAll('[data-sensitive-value]');
+      let isPrivate = false;
+
+      if (privacyBtn) {
+        privacyBtn.addEventListener('click', () => {
+          isPrivate = !isPrivate;
+          privacyBtn.setAttribute('aria-pressed', String(isPrivate));
+          eyeIcon.classList.toggle('hidden', isPrivate);
+          eyeOffIcon.classList.toggle('hidden', !isPrivate);
+          sensitiveNodes.forEach((node) => {
+            node.classList.toggle('privacy-blurred', isPrivate);
+          });
+        });
+      }
+
+      // Alternância de tema Claro (Linho Quente) / Escuro (Café Expresso)
+      const themeBtn = document.getElementById('theme-toggle');
+      const moonIcon = document.getElementById('theme-icon-moon');
+      const sunIcon = document.getElementById('theme-icon-sun');
+      if (themeBtn) {
+        themeBtn.addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          themeBtn.setAttribute('aria-pressed', String(isDark));
+          if (moonIcon && sunIcon) {
+            moonIcon.classList.toggle('hidden', isDark);
+            sunIcon.classList.toggle('hidden', !isDark);
+          }
+        });
+      }
+
+      // Simulador discreto de nova compra parcelada
+      const toggleSimBtn = document.getElementById('toggle-simulator-btn');
+      const simPanel = document.getElementById('simulator-panel');
+      const simAmount = document.getElementById('sim-amount');
+      const simInstallments = document.getElementById('sim-installments');
+      const simResult = document.getElementById('sim-result');
+
+      if (toggleSimBtn && simPanel) {
+        toggleSimBtn.addEventListener('click', () => {
+          const isOpen = !simPanel.classList.toggle('hidden');
+          toggleSimBtn.setAttribute('aria-expanded', String(isOpen));
+        });
+      }
+
+      function updateSimulation() {
+        if (!simAmount || !simInstallments || !simResult) return;
+        const total = parseFloat(simAmount.value) || 0;
+        const count = Math.max(1, parseInt(simInstallments.value, 10) || 1);
+        const monthly = 1862.20 + (total / count);
+        simResult.textContent = `R$ ${monthly.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}/mês`;
+      }
+
+      if (simAmount && simInstallments) {
+        simAmount.addEventListener('input', updateSimulation);
+        simInstallments.addEventListener('input', updateSimulation);
+      }
+    });
+  </script>
+
+
+</body></html>

@@ -1,0 +1,58 @@
+import type { ReactNode } from "react";
+import { redirect } from "next/navigation";
+import { AppShell } from "@/components/layout/app-shell";
+import { AppPreferencesProvider } from "@/components/providers/app-preferences-provider";
+import { SetupNotice } from "@/components/ui/setup-notice";
+import { getSupabaseEnv } from "@/lib/supabase/env";
+import { createClient } from "@/lib/supabase/server";
+import type { NotificationItem, Profile } from "@/types/database";
+
+export const dynamic = "force-dynamic";
+
+export default async function AuthenticatedLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
+  const { isConfigured } = getSupabaseEnv();
+
+  if (!isConfigured) {
+    return <SetupNotice />;
+  }
+
+  const supabase = await createClient();
+  if (!supabase) {
+    return <SetupNotice />;
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) {
+    redirect("/login");
+  }
+
+  const [profileResult, notificationsResult] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase
+      .from("notifications")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("trigger_at", { ascending: false })
+      .limit(20),
+  ]);
+
+  const profile = (profileResult.data as Profile | null) ?? null;
+  const notifications =
+    (notificationsResult.data as NotificationItem[] | null) ?? [];
+
+  return (
+    <AppPreferencesProvider
+      initialProfile={profile}
+      initialNotifications={notifications}
+    >
+      <AppShell userEmail={user.email}>{children}</AppShell>
+    </AppPreferencesProvider>
+  );
+}
