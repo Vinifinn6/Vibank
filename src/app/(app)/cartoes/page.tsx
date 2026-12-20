@@ -1,6 +1,6 @@
 import { CardsManager } from "@/components/cards/cards-manager";
 import { createClient } from "@/lib/supabase/server";
-import type { Transaction } from "@/types/database";
+import type { Installment, Invoice, Transaction } from "@/types/database";
 
 export const metadata = {
   title: "Meus Cartões",
@@ -8,7 +8,9 @@ export const metadata = {
 
 export default async function CardsPage() {
   const supabase = await createClient();
-  const spendByCardId: Record<string, number> = {};
+  let transactions: Transaction[] = [];
+  let installments: Installment[] = [];
+  let invoices: Invoice[] = [];
 
   if (supabase) {
     const {
@@ -16,24 +18,28 @@ export default async function CardsPage() {
     } = await supabase.auth.getUser();
 
     if (user) {
-      const { data } = await supabase
-        .from("transactions")
-        .select("card_id, total_amount, type")
-        .eq("user_id", user.id)
-        .eq("type", "expense")
-        .not("card_id", "is", null);
+      const [txRes, instRes, invRes] = await Promise.all([
+        supabase
+          .from("transactions")
+          .select("*")
+          .eq("user_id", user.id)
+          .eq("type", "expense")
+          .not("card_id", "is", null),
+        supabase.from("installments").select("*").eq("user_id", user.id),
+        supabase.from("invoices").select("*").eq("user_id", user.id),
+      ]);
 
-      const rows =
-        (data as Pick<Transaction, "card_id" | "total_amount" | "type">[] | null) ??
-        [];
-
-      for (const row of rows) {
-        if (!row.card_id) continue;
-        spendByCardId[row.card_id] =
-          (spendByCardId[row.card_id] ?? 0) + Number(row.total_amount || 0);
-      }
+      transactions = (txRes.data as Transaction[] | null) ?? [];
+      installments = (instRes.data as Installment[] | null) ?? [];
+      invoices = (invRes.data as Invoice[] | null) ?? [];
     }
   }
 
-  return <CardsManager spendByCardId={spendByCardId} />;
+  return (
+    <CardsManager
+      transactions={transactions}
+      installments={installments}
+      invoices={invoices}
+    />
+  );
 }

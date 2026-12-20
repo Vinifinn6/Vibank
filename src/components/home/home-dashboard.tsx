@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowDownLeft,
   Calendar,
+  CalendarClock,
   ChevronRight,
   CreditCard,
   Plus,
@@ -16,6 +17,15 @@ import { CardStudioModal } from "@/components/cards/card-studio-modal";
 import { PhysicalCard } from "@/components/cards/physical-card";
 import { useAppPreferences } from "@/components/providers/app-preferences-provider";
 import { SensitiveValue } from "@/components/ui/sensitive-value";
+import {
+  buildUpcomingDeadlines,
+  calculateCardInvoice,
+  calculateCardUsedLimit,
+  formatMonthShort,
+  getBestPurchaseDayInfo,
+  getDefaultCardInvoicePeriod,
+  getTodayYMD,
+} from "@/lib/billing-engine";
 import { getCategoryIcon } from "@/lib/category-icons";
 import {
   formatCurrency,
@@ -23,23 +33,27 @@ import {
   getMonthLabel,
   getPaymentMethodLabel,
 } from "@/lib/format";
-import type { Transaction } from "@/types/database";
+import type { Installment, Invoice, Transaction } from "@/types/database";
 
 interface HomeDashboardProps {
   recentTransactions: Transaction[];
+  allExpenseTransactions: Transaction[];
+  installments: Installment[];
+  invoices: Invoice[];
   monthlyExpenseTotal: number;
   monthlyIncomeTotal: number;
   monthlyCount: number;
-  spendByCardId: Record<string, number>;
   currentMonthIndex: number;
 }
 
 export function HomeDashboard({
   recentTransactions,
+  allExpenseTransactions,
+  installments,
+  invoices,
   monthlyExpenseTotal,
   monthlyIncomeTotal,
   monthlyCount,
-  spendByCardId,
   currentMonthIndex,
 }: HomeDashboardProps) {
   const {
@@ -52,6 +66,8 @@ export function HomeDashboard({
 
   const [isCardStudioOpen, setIsCardStudioOpen] = useState(false);
 
+  const today = useMemo(() => getTodayYMD(), []);
+
   const categoryMap = useMemo(
     () => new Map(categories.map((cat) => [cat.id, cat])),
     [categories]
@@ -62,21 +78,90 @@ export function HomeDashboard({
     [cards]
   );
 
+  // Calcula fatura ativa, limite real comprometido e selo "Melhor dia" para cada cartao
+  const cardMetrics = useMemo(() => {
+    const map = new Map<
+      string,
+      {
+        activeInvoiceTotal: number;
+        activeInvoiceLabel: string;
+        usedLimit: number;
+        bestDayBadge: string | null;
+      }
+    >();
+
+    for (const card of cards) {
+      const activePeriod = getDefaultCardInvoicePeriod({
+        card,
+        transactions: allExpenseTransactions,
+        installments,
+        invoices,
+        today,
+      });
+
+      const activeInvoice = calculateCardInvoice({
+        card,
+        year: activePeriod.year,
+        month: activePeriod.month,
+        transactions: allExpenseTransactions,
+        installments,
+        invoices,
+        today,
+      });
+
+      const { usedLimit } = calculateCardUsedLimit({
+        card,
+        transactions: allExpenseTransactions,
+        installments,
+        invoices,
+        today,
+      });
+
+      const bestDay = getBestPurchaseDayInfo(card, today);
+
+      map.set(card.id, {
+        activeInvoiceTotal: activeInvoice.totalAmount,
+        activeInvoiceLabel: `Fatura ${formatMonthShort(
+          activePeriod.month
+        )}/${String(activePeriod.year).slice(-2)}`,
+        usedLimit,
+        bestDayBadge: bestDay.badgeLabel,
+      });
+    }
+
+    return map;
+  }, [cards, allExpenseTransactions, installments, invoices, today]);
+
   const totalCreditLimit = useMemo(
     () => cards.reduce((sum, c) => sum + (Number(c.credit_limit) || 0), 0),
     [cards]
   );
 
-  const totalCardSpend = useMemo(
-    () =>
-      Object.values(spendByCardId).reduce((sum, amount) => sum + amount, 0),
-    [spendByCardId]
-  );
+  const totalCardUsedLimit = useMemo(() => {
+    let total = 0;
+    for (const m of cardMetrics.values()) {
+      total += m.usedLimit;
+    }
+    return total;
+  }, [cardMetrics]);
 
   const limitUsagePercent =
     totalCreditLimit > 0
-      ? Math.min(100, Math.round((totalCardSpend / totalCreditLimit) * 100))
+      ? Math.min(100, Math.round((totalCardUsedLimit / totalCreditLimit) * 100))
       : 0;
+
+  // Proximos prazos (faturas proximas do vencimento + contas recorrentes ordenadas por urgencia)
+  const upcomingDeadlines = useMemo(
+    () =>
+      buildUpcomingDeadlines({
+        cards,
+        transactions: allExpenseTransactions,
+        installments,
+        invoices,
+        today,
+      }).slice(0, 5),
+    [cards, allExpenseTransactions, installments, invoices, today]
+  );
 
   const monthName = getMonthLabel(currentMonthIndex);
 
@@ -99,7 +184,7 @@ export function HomeDashboard({
                 <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} />
                 <span className="font-label text-label-sm tabular-nums">
                   {monthName} · {monthlyCount}{" "}
-                  {monthlyCount === 1 ? "lançamento" : "lançamentos"}
+                  {monthlyCount === 1 ? "item" : "itens"}
                 </span>
               </span>
             </div>
@@ -122,7 +207,7 @@ export function HomeDashboard({
               )}
             </div>
 
-            {/* Barra delicada de comprometimento do limite dos cartoes */}
+            {/* Barra delicada de comprometimento real do limite dos cartoes */}
             <div className="flex flex-col gap-gutter-sm">
               <div
                 role="progressbar"
@@ -150,7 +235,9 @@ export function HomeDashboard({
                 {totalCreditLimit > 0 && (
                   <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                     <SensitiveValue>
-                      {formatCurrency(Math.max(0, totalCreditLimit - totalCardSpend))}
+                      {formatCurrency(
+                        Math.max(0, totalCreditLimit - totalCardUsedLimit)
+                      )}
                     </SensitiveValue>{" "}
                     livres
                   </span>
@@ -160,7 +247,7 @@ export function HomeDashboard({
           </article>
         </section>
 
-        {/* Meus Cartoes (Carrossel horizontal realista e clicavel) */}
+        {/* Meus Cartoes (Carrossel horizontal realista com selo Melhor Dia) */}
         <section
           aria-labelledby="my-cards-title"
           className="flex flex-col gap-gutter-md"
@@ -182,31 +269,39 @@ export function HomeDashboard({
           </div>
 
           <div className="flex gap-gutter-lg overflow-x-auto no-scrollbar snap-x snap-mandatory pb-gutter-xs">
-            {cards.map((card) => (
-              <div
-                key={card.id}
-                className="shrink-0 snap-start w-[calc(100%-24px)] sm:w-[320px]"
-              >
-                <Link
-                  href={`/cartoes/${card.id}`}
-                  className="block rounded-xl transition-editorial hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+            {cards.map((card) => {
+              const metrics = cardMetrics.get(card.id);
+
+              return (
+                <div
+                  key={card.id}
+                  className="shrink-0 snap-start w-[calc(100%-24px)] sm:w-[320px]"
                 >
-                  <PhysicalCard
-                    name={card.name}
-                    holderName={card.holder_name}
-                    lastFourDigits={card.last_four_digits}
-                    bankStyle={card.bank_style}
-                    customColor={card.custom_color}
-                    customGradient={card.custom_gradient}
-                    closingDay={card.closing_day}
-                    dueDay={card.due_day}
-                    creditLimit={Number(card.credit_limit) || 0}
-                    currentSpend={spendByCardId[card.id] ?? 0}
-                    showFinancialSummary
-                  />
-                </Link>
-              </div>
-            ))}
+                  <Link
+                    href={`/cartoes/${card.id}`}
+                    className="block rounded-xl transition-editorial hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+                  >
+                    <PhysicalCard
+                      name={card.name}
+                      holderName={card.holder_name}
+                      lastFourDigits={card.last_four_digits}
+                      bankStyle={card.bank_style}
+                      customColor={card.custom_color}
+                      customGradient={card.custom_gradient}
+                      closingDay={card.closing_day}
+                      dueDay={card.due_day}
+                      creditLimit={Number(card.credit_limit) || 0}
+                      currentSpend={metrics?.activeInvoiceTotal ?? 0}
+                      financialSummaryLabel={
+                        metrics?.activeInvoiceLabel ?? "Fatura atual"
+                      }
+                      bestDayBadge={metrics?.bestDayBadge ?? null}
+                      showFinancialSummary
+                    />
+                  </Link>
+                </div>
+              );
+            })}
 
             {/* Card convidativo para abrir o Estudio de Cartoes */}
             <div
@@ -246,6 +341,134 @@ export function HomeDashboard({
 
       {/* Coluna Direita / Secundaria */}
       <div className="lg:col-span-5 flex flex-col gap-section min-w-0">
+        {/* Card Compacto: Proximos Prazos (Faturas + Contas Recorrentes por urgencia) */}
+        <section
+          aria-labelledby="upcoming-deadlines-title"
+          className="flex flex-col gap-gutter-md"
+        >
+          <div className="flex items-center justify-between gap-gutter-md">
+            <div className="flex items-center gap-gutter-xs">
+              <CalendarClock
+                className="w-4 h-4 text-burnt-terracotta dark:text-dark-tertiary"
+                strokeWidth={1.5}
+              />
+              <h2
+                id="upcoming-deadlines-title"
+                className="font-display text-headline-md text-light-on-surface dark:text-dark-on-surface"
+              >
+                Próximos Prazos
+              </h2>
+            </div>
+            {upcomingDeadlines.length > 0 && (
+              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                {upcomingDeadlines.length}{" "}
+                {upcomingDeadlines.length === 1 ? "vencimento" : "vencimentos"}
+              </span>
+            )}
+          </div>
+
+          {upcomingDeadlines.length === 0 ? (
+            <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl px-gutter-lg py-gutter-lg shadow-[var(--shadow-editorial)] flex items-center gap-gutter-md">
+              <div className="w-10 h-10 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container flex items-center justify-center shrink-0">
+                <Calendar className="w-4 h-4" strokeWidth={1.5} />
+              </div>
+              <div className="flex flex-col gap-0.5 min-w-0">
+                <span className="font-title text-title-md">
+                  Tudo em dia por aqui
+                </span>
+                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Nenhuma fatura em aberto ou conta fixa vencendo nos próximos
+                  dias.
+                </span>
+              </div>
+            </article>
+          ) : (
+            <ul className="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl px-gutter-lg divide-y divide-light-outline-variant dark:divide-dark-outline-variant shadow-[var(--shadow-editorial)]">
+              {upcomingDeadlines.map((item) => {
+                const urgencyTone =
+                  item.urgencyLevel === "overdue" ||
+                  item.urgencyLevel === "urgent"
+                    ? "bg-light-tertiary-container dark:bg-dark-tertiary-container text-light-on-tertiary-container dark:text-dark-on-tertiary-container"
+                    : item.urgencyLevel === "soon"
+                      ? "bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container"
+                      : "bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant";
+
+                const content = (
+                  <div className="w-full py-gutter-md flex items-center justify-between gap-gutter-md text-left transition-editorial hover:opacity-80">
+                    <div className="flex items-center gap-gutter-md min-w-0">
+                      <div
+                        className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                        style={
+                          item.accentColor
+                            ? {
+                                backgroundColor: `${item.accentColor}1F`,
+                                color: item.accentColor,
+                              }
+                            : undefined
+                        }
+                      >
+                        {item.kind === "invoice" ? (
+                          <CreditCard className="w-4 h-4" strokeWidth={1.5} />
+                        ) : (
+                          <Repeat className="w-4 h-4" strokeWidth={1.5} />
+                        )}
+                      </div>
+
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                        <span className="font-body text-body-md font-medium text-light-on-surface dark:text-dark-on-surface truncate">
+                          {item.title}
+                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full font-label text-[11px] leading-none tabular-nums ${urgencyTone}`}
+                          >
+                            {item.urgencyLabel}
+                          </span>
+                          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                            {item.dueDateLabel}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                        <SensitiveValue>
+                          {formatCurrency(item.amount)}
+                        </SensitiveValue>
+                      </span>
+                      <ChevronRight
+                        className="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                        strokeWidth={1.5}
+                      />
+                    </div>
+                  </div>
+                );
+
+                return (
+                  <li key={item.id}>
+                    {item.kind === "invoice" && item.cardId ? (
+                      <Link href={`/cartoes/${item.cardId}`} className="block">
+                        {content}
+                      </Link>
+                    ) : item.transaction ? (
+                      <button
+                        type="button"
+                        onClick={() => openEditTransaction(item.transaction!)}
+                        className="w-full"
+                      >
+                        {content}
+                      </button>
+                    ) : (
+                      content
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+
         {/* Secao Ultimos Lancamentos */}
         <section
           aria-labelledby="recent-transactions-title"

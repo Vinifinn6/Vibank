@@ -14,17 +14,30 @@ import {
   SlidersHorizontal,
   Sun,
   Tags,
+  Target,
   User,
 } from "lucide-react";
 import { useAppPreferences } from "@/components/providers/app-preferences-provider";
-import { getInitials } from "@/lib/format";
+import {
+  centsToFormattedBRL,
+  centsToNumber,
+  digitsToCents,
+  getInitials,
+  numberToCents,
+} from "@/lib/format";
 import { createClient } from "@/lib/supabase/client";
 
 interface SettingsPanelProps {
   userEmail: string;
+  initialMonthlyGoal?: number;
+  initialGlobalBudgetId?: string | null;
 }
 
-export function SettingsPanel({ userEmail }: SettingsPanelProps) {
+export function SettingsPanel({
+  userEmail,
+  initialMonthlyGoal = 0,
+  initialGlobalBudgetId = null,
+}: SettingsPanelProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const {
@@ -45,6 +58,13 @@ export function SettingsPanel({ userEmail }: SettingsPanelProps) {
   const [enableReceivables, setEnableReceivables] = useState(
     profile?.enable_receivables ?? false
   );
+  const [monthlyGoalCents, setMonthlyGoalCents] = useState(
+    numberToCents(initialMonthlyGoal)
+  );
+  const [globalBudgetId, setGlobalBudgetId] = useState<string | null>(
+    initialGlobalBudgetId
+  );
+  const [isSavingGoal, setIsSavingGoal] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -188,6 +208,56 @@ export function SettingsPanel({ userEmail }: SettingsPanelProps) {
         type: "error",
         text: "Não foi possível atualizar a preferência do módulo.",
       });
+    }
+  }
+
+  async function handleSaveMonthlyGoal(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!profile?.id) return;
+
+    setIsSavingGoal(true);
+    setFeedback(null);
+
+    try {
+      const supabase = createClient();
+      const amount = centsToNumber(monthlyGoalCents);
+
+      if (globalBudgetId) {
+        const { error } = await supabase
+          .from("budgets")
+          .update({ amount })
+          .eq("id", globalBudgetId)
+          .eq("user_id", profile.id);
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabase
+          .from("budgets")
+          .insert({
+            user_id: profile.id,
+            category_id: null,
+            is_global: true,
+            amount,
+            month: null,
+            year: null,
+          })
+          .select("id")
+          .single();
+        if (error) throw error;
+        setGlobalBudgetId((data as { id: string }).id);
+      }
+
+      setFeedback({
+        type: "success",
+        text: "Meta mensal atualizada. Ela já é usada no simulador de compras.",
+      });
+      router.refresh();
+    } catch {
+      setFeedback({
+        type: "error",
+        text: "Não foi possível salvar a meta mensal agora.",
+      });
+    } finally {
+      setIsSavingGoal(false);
     }
   }
 
@@ -359,6 +429,48 @@ export function SettingsPanel({ userEmail }: SettingsPanelProps) {
                 strokeWidth={1.5}
               />
             </Link>
+
+            <form
+              onSubmit={handleSaveMonthlyGoal}
+              className="pt-gutter-md flex flex-col gap-gutter-sm"
+            >
+              <div className="flex items-center gap-gutter-xs">
+                <Target
+                  className="w-4 h-4 text-light-primary dark:text-dark-primary"
+                  strokeWidth={1.5}
+                />
+                <label
+                  htmlFor="settings-monthly-goal"
+                  className="font-title text-title-md"
+                >
+                  Meta mensal de gastos
+                </label>
+              </div>
+              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                Referência usada pelo simulador &ldquo;Posso Comprar Isso?&rdquo;
+                para avisar quando uma compra ultrapassar seu orçamento.
+              </span>
+              <div className="flex items-center gap-gutter-sm pt-1">
+                <input
+                  id="settings-monthly-goal"
+                  type="text"
+                  inputMode="numeric"
+                  value={centsToFormattedBRL(monthlyGoalCents)}
+                  onChange={(e) =>
+                    setMonthlyGoalCents(digitsToCents(e.target.value))
+                  }
+                  className="flex-1 h-10 px-3 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-body-md tabular-nums focus:outline-none focus:border-light-primary"
+                />
+                <button
+                  type="submit"
+                  disabled={isSavingGoal}
+                  className="inline-flex items-center gap-gutter-xs px-gutter-lg h-10 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary font-label text-label-lg transition-editorial hover:opacity-95 disabled:opacity-60 shrink-0"
+                >
+                  <Check className="w-4 h-4" strokeWidth={1.5} />
+                  <span>{isSavingGoal ? "Salvando..." : "Salvar"}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </article>
       </div>

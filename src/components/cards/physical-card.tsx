@@ -1,6 +1,6 @@
 "use client";
 
-import { Wifi } from "lucide-react";
+import { Sparkles, Wifi } from "lucide-react";
 import { SensitiveValue } from "@/components/ui/sensitive-value";
 import {
   buildCardSurfaceStyle,
@@ -23,6 +23,8 @@ export interface PhysicalCardDisplayProps {
   dueDay?: number;
   creditLimit?: number;
   currentSpend?: number;
+  financialSummaryLabel?: string;
+  bestDayBadge?: string | null;
   subtitle?: string;
   showFinancialSummary?: boolean;
   className?: string;
@@ -99,6 +101,8 @@ export function PhysicalCard({
   dueDay,
   creditLimit,
   currentSpend,
+  financialSummaryLabel,
+  bestDayBadge,
   subtitle,
   showFinancialSummary = false,
   className = "",
@@ -175,12 +179,28 @@ export function PhysicalCard({
         </div>
       </div>
 
+      {/* Selo minimalista "Melhor dia de compra" quando hoje esta no periodo ideal */}
+      {bestDayBadge && (
+        <div className="relative -mt-1">
+          <span
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-label text-[11px] leading-none tabular-nums backdrop-blur-xs border ${
+              surface.isLight
+                ? "bg-deep-charcoal/10 border-deep-charcoal/15 text-deep-charcoal"
+                : "bg-pure-off-white/14 border-pure-off-white/20 text-pure-off-white"
+            }`}
+          >
+            <Sparkles className="w-3 h-3 shrink-0" strokeWidth={1.5} />
+            <span>{bestDayBadge}</span>
+          </span>
+        </div>
+      )}
+
       {/* Centro: Chip SVG minimalista + NFC + Resumo financeiro opcional */}
       <div className="relative flex items-end justify-between gap-gutter-md">
         {showFinancialSummary && typeof currentSpend === "number" ? (
           <div className="flex flex-col gap-0.5 min-w-0">
             <span className={`font-label text-label-sm ${secondaryText}`}>
-              Gastos registrados
+              {financialSummaryLabel ?? "Fatura atual"}
             </span>
             <span className="font-title text-title-lg leading-tight">
               <SensitiveValue>{formatCurrency(currentSpend)}</SensitiveValue>

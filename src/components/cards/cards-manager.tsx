@@ -1,23 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CreditCard, Pencil, Plus } from "lucide-react";
 import { CardStudioModal } from "@/components/cards/card-studio-modal";
 import { PhysicalCard } from "@/components/cards/physical-card";
 import { useAppPreferences } from "@/components/providers/app-preferences-provider";
 import { SensitiveValue } from "@/components/ui/sensitive-value";
+import {
+  calculateCardInvoice,
+  calculateCardUsedLimit,
+  formatMonthShort,
+  getBestPurchaseDayInfo,
+  getDefaultCardInvoicePeriod,
+  getTodayYMD,
+} from "@/lib/billing-engine";
 import { formatCurrency } from "@/lib/format";
-import type { Card } from "@/types/database";
+import type { Card, Installment, Invoice, Transaction } from "@/types/database";
 
 interface CardsManagerProps {
-  spendByCardId?: Record<string, number>;
+  transactions?: Transaction[];
+  installments?: Installment[];
+  invoices?: Invoice[];
 }
 
-export function CardsManager({ spendByCardId = {} }: CardsManagerProps) {
+export function CardsManager({
+  transactions = [],
+  installments = [],
+  invoices = [],
+}: CardsManagerProps) {
   const { cards } = useAppPreferences();
   const [isStudioOpen, setIsStudioOpen] = useState(false);
   const [editingCard, setEditingCard] = useState<Card | null>(null);
+
+  const today = useMemo(() => getTodayYMD(), []);
 
   function handleOpenNew() {
     setEditingCard(null);
@@ -89,8 +105,31 @@ export function CardsManager({ spendByCardId = {} }: CardsManagerProps) {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-gutter-xl">
           {cards.map((card) => {
-            const spent = spendByCardId[card.id] ?? 0;
             const limit = Number(card.credit_limit) || 0;
+            const activePeriod = getDefaultCardInvoicePeriod({
+              card,
+              transactions,
+              installments,
+              invoices,
+              today,
+            });
+            const activeInvoice = calculateCardInvoice({
+              card,
+              year: activePeriod.year,
+              month: activePeriod.month,
+              transactions,
+              installments,
+              invoices,
+              today,
+            });
+            const limitStats = calculateCardUsedLimit({
+              card,
+              transactions,
+              installments,
+              invoices,
+              today,
+            });
+            const bestDay = getBestPurchaseDayInfo(card, today);
 
             return (
               <article
@@ -111,7 +150,11 @@ export function CardsManager({ spendByCardId = {} }: CardsManagerProps) {
                     closingDay={card.closing_day}
                     dueDay={card.due_day}
                     creditLimit={limit}
-                    currentSpend={spent}
+                    currentSpend={activeInvoice.totalAmount}
+                    financialSummaryLabel={`Fatura ${formatMonthShort(
+                      activePeriod.month
+                    )}/${String(activePeriod.year).slice(-2)}`}
+                    bestDayBadge={bestDay.badgeLabel}
                     showFinancialSummary
                   />
                 </Link>
@@ -119,10 +162,16 @@ export function CardsManager({ spendByCardId = {} }: CardsManagerProps) {
                 <div className="flex items-center justify-between gap-gutter-md px-1">
                   <div className="flex flex-col gap-0.5 min-w-0">
                     <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      Limite total
+                      Limite disponível
                     </span>
                     <span className="font-title text-title-md">
-                      <SensitiveValue>{formatCurrency(limit)}</SensitiveValue>
+                      <SensitiveValue>
+                        {formatCurrency(limitStats.availableLimit)}
+                      </SensitiveValue>{" "}
+                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        de{" "}
+                        <SensitiveValue>{formatCurrency(limit)}</SensitiveValue>
+                      </span>
                     </span>
                   </div>
 
@@ -139,7 +188,7 @@ export function CardsManager({ spendByCardId = {} }: CardsManagerProps) {
                       href={`/cartoes/${card.id}`}
                       className="inline-flex items-center px-gutter-md h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant font-label text-label-sm text-light-on-surface dark:text-dark-on-surface transition-editorial hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
                     >
-                      Abrir
+                      Abrir fatura
                     </Link>
                   </div>
                 </div>

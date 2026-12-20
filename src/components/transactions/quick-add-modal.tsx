@@ -16,9 +16,14 @@ import {
   X,
 } from "lucide-react";
 import { useAppPreferences } from "@/components/providers/app-preferences-provider";
+import {
+  buildBillingInstallmentSchedule,
+  formatMonthYearFull,
+  formatMonthYearShort,
+  getInvoicePeriodForPurchase,
+} from "@/lib/billing-engine";
 import { getCategoryIcon } from "@/lib/category-icons";
 import {
-  buildInstallmentSchedule,
   centsToFormattedBRL,
   centsToNumber,
   digitsToCents,
@@ -278,9 +283,44 @@ export function QuickAddModal() {
         recurrence_day: effectiveRecurring ? recurrenceDay : null,
       };
 
+      const selectedCard = effectiveCardId
+        ? cards.find((c) => c.id === effectiveCardId) ?? null
+        : null;
+
       let savedTransactionId: string;
+      let existingPaidNumbers = new Map<
+        number,
+        { payment_status: "pending" | "paid" | "overdue"; invoice_id: string | null }
+      >();
 
       if (editingTransaction) {
+        // Preserva o status de parcelas ja pagas ao editar descricao, categoria ou detalhes
+        if (editingTransaction.is_installment && effectiveInstallment) {
+          const { data: existingInsts } = await supabase
+            .from("installments")
+            .select("installment_number, payment_status, invoice_id")
+            .eq("transaction_id", editingTransaction.id)
+            .eq("user_id", user.id);
+
+          if (existingInsts) {
+            existingPaidNumbers = new Map(
+              (
+                existingInsts as Array<{
+                  installment_number: number;
+                  payment_status: "pending" | "paid" | "overdue";
+                  invoice_id: string | null;
+                }>
+              ).map((item) => [
+                item.installment_number,
+                {
+                  payment_status: item.payment_status,
+                  invoice_id: item.invoice_id,
+                },
+              ])
+            );
+          }
+        }
+
         const { data, error } = await supabase
           .from("transactions")
           .update(payload)
@@ -292,7 +332,7 @@ export function QuickAddModal() {
         if (error) throw error;
         savedTransactionId = (data as { id: string }).id;
 
-        // Recria parcelas caso seja (ou tenha deixado de ser) parcelado
+        // Recria parcelas respeitando a regra de fechamento atual
         await supabase
           .from("installments")
           .delete()
@@ -310,22 +350,35 @@ export function QuickAddModal() {
       }
 
       if (effectiveInstallment) {
-        const schedule = buildInstallmentSchedule({
+        const schedule = buildBillingInstallmentSchedule({
           totalCents: amountCents,
           totalInstallments: effectiveInstallmentCount,
           purchaseDateISO: purchaseDate,
+          closingDay: selectedCard?.closing_day ?? null,
         });
 
-        const installmentRows = schedule.map((row) => ({
-          user_id: user.id,
-          transaction_id: savedTransactionId,
-          installment_number: row.installment_number,
-          total_installments: row.total_installments,
-          amount: row.amount,
-          reference_month: row.reference_month,
-          reference_year: row.reference_year,
-          payment_status: "pending" as const,
-        }));
+        const sameScheduleContext =
+          Boolean(editingTransaction) &&
+          editingTransaction?.card_id === effectiveCardId &&
+          editingTransaction?.purchase_date === purchaseDate &&
+          editingTransaction?.total_installments === effectiveInstallmentCount;
+
+        const installmentRows = schedule.map((row) => {
+          const preserved = sameScheduleContext
+            ? existingPaidNumbers.get(row.installment_number)
+            : undefined;
+          return {
+            user_id: user.id,
+            transaction_id: savedTransactionId,
+            installment_number: row.installment_number,
+            total_installments: row.total_installments,
+            amount: row.amount,
+            reference_month: row.reference_month,
+            reference_year: row.reference_year,
+            payment_status: preserved?.payment_status ?? ("pending" as const),
+            invoice_id: preserved?.invoice_id ?? null,
+          };
+        });
 
         const { error: instError } = await supabase
           .from("installments")
@@ -387,6 +440,25 @@ export function QuickAddModal() {
       : 0;
   const todayISO = getTodayISODate();
   const yesterdayISO = getOffsetISODate(-1);
+
+  const selectedCardObj =
+    type === "expense" && paymentMethod === "credit_card" && cardId
+      ? cards.find((c) => c.id === cardId) ?? null
+      : null;
+
+  const targetInvoicePreview = selectedCardObj
+    ? getInvoicePeriodForPurchase(purchaseDate, selectedCardObj.closing_day)
+    : null;
+
+  const installmentPreviewRange =
+    type === "expense" && isInstallment && totalInstallments > 1
+      ? buildBillingInstallmentSchedule({
+          totalCents: Math.max(amountCents, totalInstallments * 100),
+          totalInstallments,
+          purchaseDateISO: purchaseDate,
+          closingDay: selectedCardObj?.closing_day ?? null,
+        })
+      : null;
 
   return (
     <div
@@ -668,39 +740,66 @@ export function QuickAddModal() {
                     </Link>
                   </div>
                 ) : (
-                  <div className="flex gap-gutter-xs overflow-x-auto no-scrollbar pb-1">
-                    {cards.map((c) => {
-                      const selected = cardId === c.id;
-                      return (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => setCardId(c.id)}
-                          className={`shrink-0 inline-flex items-center gap-gutter-sm px-3 py-2 rounded-DEFAULT border transition-editorial ${
-                            selected
-                              ? "border-light-primary dark:border-dark-primary bg-light-primary-container/60 dark:bg-dark-primary-container/60"
-                              : "border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-lowest hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
-                          }`}
-                        >
-                          <span
-                            className="w-5 h-3.5 rounded-[4px] shrink-0 border border-deep-charcoal/15"
-                            style={{
-                              background: c.custom_gradient
-                                ? `linear-gradient(135deg, ${c.custom_color}, ${c.custom_gradient})`
-                                : c.custom_color,
-                            }}
-                          />
-                          <span className="font-label text-label-sm">
-                            {c.name}
-                          </span>
-                          {c.last_four_digits && (
-                            <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-                              {c.last_four_digits}
+                  <div className="flex flex-col gap-gutter-xs">
+                    <div className="flex gap-gutter-xs overflow-x-auto no-scrollbar pb-1">
+                      {cards.map((c) => {
+                        const selected = cardId === c.id;
+                        return (
+                          <button
+                            key={c.id}
+                            type="button"
+                            onClick={() => setCardId(c.id)}
+                            className={`shrink-0 inline-flex items-center gap-gutter-sm px-3 py-2 rounded-DEFAULT border transition-editorial ${
+                              selected
+                                ? "border-light-primary dark:border-dark-primary bg-light-primary-container/60 dark:bg-dark-primary-container/60"
+                                : "border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-lowest hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                            }`}
+                          >
+                            <span
+                              className="w-5 h-3.5 rounded-[4px] shrink-0 border border-deep-charcoal/15"
+                              style={{
+                                background: c.custom_gradient
+                                  ? `linear-gradient(135deg, ${c.custom_color}, ${c.custom_gradient})`
+                                  : c.custom_color,
+                              }}
+                            />
+                            <span className="font-label text-label-sm">
+                              {c.name}
                             </span>
-                          )}
-                        </button>
-                      );
-                    })}
+                            {c.last_four_digits && (
+                              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                                {c.last_four_digits}
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {selectedCardObj && targetInvoicePreview && (
+                      <p className="font-body text-body-sm text-light-primary dark:text-dark-primary tabular-nums px-0.5">
+                        {isInstallment && installmentPreviewRange
+                          ? `1ª parcela na fatura de ${formatMonthYearShort(
+                              installmentPreviewRange[0].reference_year,
+                              installmentPreviewRange[0].reference_month
+                            )} · Quita em ${formatMonthYearShort(
+                              installmentPreviewRange[
+                                installmentPreviewRange.length - 1
+                              ].reference_year,
+                              installmentPreviewRange[
+                                installmentPreviewRange.length - 1
+                              ].reference_month
+                            )} (fecha dia ${String(
+                              selectedCardObj.closing_day
+                            ).padStart(2, "0")})`
+                          : `Entra na fatura de ${formatMonthYearFull(
+                              targetInvoicePreview.year,
+                              targetInvoicePreview.month
+                            )} (fecha dia ${String(
+                              selectedCardObj.closing_day
+                            ).padStart(2, "0")})`}
+                      </p>
+                    )}
                   </div>
                 )}
               </div>

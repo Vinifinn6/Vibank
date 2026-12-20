@@ -94,3 +94,28 @@ export interface Installment {
   created_at: string;
   updated_at: string;
 }
+
+export interface Invoice {
+  id: string;
+  user_id: string;
+  card_id: string;
+  month: number;
+  year: number;
+  status: "open" | "closed" | "paid";
+  paid_at: string | null;
+  calculated_total: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Budget {
+  id: string;
+  user_id: string;
+  category_id: string | null;
+  is_global: boolean;
+  amount: number;
+  month: number | null;
+  year: number | null;
+  created_at: string;
+  updated_at: string;
+}
