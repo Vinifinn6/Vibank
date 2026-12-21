@@ -246,19 +246,28 @@ export function InstallmentsDashboard({
   );
 
   // Insight editorial automatico sobre quando os gastos vao diminuir
-  const reliefInsight = useMemo(() => {
+  const reliefInsight = useMemo<
+    | { kind: "zero"; fullLabel: string }
+    | { kind: "drop"; fullLabel: string; delta: number }
+    | null
+  >(() => {
     const firstDrop = reliefTimeline.find((pt) => pt.reliefDelta > 0);
     const firstZeroAfterActive = reliefTimeline.find(
-      (pt, idx) => idx > 0 && pt.committedCents === 0 && reliefTimeline[idx - 1].committedCents > 0
+      (pt, idx) =>
+        idx > 0 &&
+        pt.committedCents === 0 &&
+        reliefTimeline[idx - 1].committedCents > 0
     );
 
     if (firstZeroAfterActive) {
-      return `Sem novas compras parceladas, você zera todas as parcelas em ${firstZeroAfterActive.fullLabel}.`;
+      return { kind: "zero", fullLabel: firstZeroAfterActive.fullLabel };
     }
     if (firstDrop) {
-      return `Primeiro alívio previsto em ${firstDrop.fullLabel}, com redução de ${formatCurrency(
-        firstDrop.reliefDelta
-      )} no mês.`;
+      return {
+        kind: "drop",
+        fullLabel: firstDrop.fullLabel,
+        delta: firstDrop.reliefDelta,
+      };
     }
     return null;
   }, [reliefTimeline]);
@@ -652,7 +661,21 @@ export function InstallmentsDashboard({
                     strokeWidth={1.5}
                   />
                   <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
-                    {reliefInsight}
+                    {reliefInsight.kind === "zero" ? (
+                      <>
+                        Sem novas compras parceladas, você zera todas as parcelas
+                        em {reliefInsight.fullLabel}.
+                      </>
+                    ) : (
+                      <>
+                        Primeiro alívio previsto em {reliefInsight.fullLabel}, com
+                        redução de{" "}
+                        <SensitiveValue>
+                          {formatCurrency(reliefInsight.delta)}
+                        </SensitiveValue>{" "}
+                        no mês.
+                      </>
+                    )}
                   </span>
                 </div>
               )}

@@ -13,7 +13,7 @@ export function SensitiveValue({ children, className = "" }: SensitiveValueProps
 
   return (
     <span
-      className={`tabular-nums transition-privacy ${privacyMode ? "privacy-blurred" : ""} ${className}`}
+      className={`sensitive-value tabular-nums transition-privacy ${privacyMode ? "privacy-blurred" : ""} ${className}`}
       aria-label={privacyMode ? "Valor oculto pelo modo privacidade" : undefined}
     >
       {children}

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ArrowLeftRight,
   Banknote,
   Calendar,
   Check,
@@ -13,6 +14,7 @@ import {
   QrCode,
   Repeat,
   Trash2,
+  Wallet,
   X,
 } from "lucide-react";
 import { useAppPreferences } from "@/components/providers/app-preferences-provider";
@@ -56,7 +58,8 @@ const INCOME_PAYMENT_METHODS: {
   icon: typeof CreditCard;
 }[] = [
   { id: "pix", label: "Pix", icon: QrCode },
-  { id: "debit", label: "Débito", icon: Landmark },
+  { id: "transfer", label: "Transferência", icon: ArrowLeftRight },
+  { id: "debit", label: "Conta", icon: Landmark },
   { id: "cash", label: "Dinheiro", icon: Banknote },
 ];
 
@@ -73,6 +76,7 @@ export function QuickAddModal() {
     profile,
     cards,
     categories,
+    accounts,
     isQuickAddOpen,
     editingTransaction,
     quickAddDefaults,
@@ -87,6 +91,7 @@ export function QuickAddModal() {
   const [paymentMethod, setPaymentMethod] =
     useState<PaymentMethod>("credit_card");
   const [cardId, setCardId] = useState<string>("");
+  const [accountId, setAccountId] = useState<string>("");
   const [isInstallment, setIsInstallment] = useState(false);
   const [totalInstallments, setTotalInstallments] = useState(2);
   const [isRecurring, setIsRecurring] = useState(false);
@@ -124,6 +129,7 @@ export function QuickAddModal() {
       setCategoryId(editingTransaction.category_id ?? "");
       setPaymentMethod(editingTransaction.payment_method);
       setCardId(editingTransaction.card_id ?? cards[0]?.id ?? "");
+      setAccountId(editingTransaction.account_id ?? "");
       setIsInstallment(
         editingTransaction.is_installment &&
           editingTransaction.total_installments > 1
@@ -156,15 +162,21 @@ export function QuickAddModal() {
     if (nextType === "income") {
       setPaymentMethod("pix");
       setCardId("");
+      setAccountId(
+        quickAddDefaults?.defaultAccountId ?? accounts[0]?.id ?? ""
+      );
     } else if (quickAddDefaults?.defaultCardId) {
       setPaymentMethod("credit_card");
       setCardId(quickAddDefaults.defaultCardId);
+      setAccountId("");
     } else if (cards.length > 0) {
       setPaymentMethod("credit_card");
       setCardId(cards[0].id);
+      setAccountId("");
     } else {
       setPaymentMethod("pix");
       setCardId("");
+      setAccountId(quickAddDefaults?.defaultAccountId ?? "");
     }
 
     setIsInstallment(false);
@@ -177,6 +189,7 @@ export function QuickAddModal() {
     quickAddDefaults,
     cards,
     categories,
+    accounts,
     profile?.enable_income_balance,
   ]);
 
@@ -191,6 +204,9 @@ export function QuickAddModal() {
     if (nextType === "income") {
       if (paymentMethod === "credit_card") {
         setPaymentMethod("pix");
+      }
+      if (!accountId && accounts.length > 0) {
+        setAccountId(accounts[0].id);
       }
       setIsInstallment(false);
     } else if (cards.length > 0 && !cardId) {
@@ -267,6 +283,12 @@ export function QuickAddModal() {
       const effectiveRecurring = !effectiveInstallment && isRecurring;
       const effectiveCardId =
         type === "expense" && paymentMethod === "credit_card" ? cardId : null;
+      const effectiveAccountId =
+        profile?.enable_income_balance &&
+        (type === "income" || paymentMethod !== "credit_card") &&
+        accountId
+          ? accountId
+          : null;
 
       const payload = {
         user_id: user.id,
@@ -276,6 +298,7 @@ export function QuickAddModal() {
         type,
         payment_method: paymentMethod,
         card_id: effectiveCardId,
+        account_id: effectiveAccountId,
         category_id: categoryId || null,
         is_installment: effectiveInstallment,
         total_installments: effectiveInstallmentCount,
@@ -804,12 +827,85 @@ export function QuickAddModal() {
                 )}
               </div>
             )}
+            {/* Seletor de Conta Bancaria / Carteira (apenas quando Modulo 1 esta ativo e nao e cartao) */}
+            {profile?.enable_income_balance &&
+              (type === "income" || paymentMethod !== "credit_card") && (
+                <div className="mt-gutter-xs flex flex-col gap-gutter-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      <Wallet className="w-3.5 h-3.5" strokeWidth={1.5} />
+                      <span>
+                        {type === "income"
+                          ? "Somar na conta / carteira"
+                          : "Debitar da conta (opcional)"}
+                      </span>
+                    </span>
+                    <Link
+                      href="/contas"
+                      onClick={closeQuickAdd}
+                      className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline"
+                    >
+                      Gerenciar
+                    </Link>
+                  </div>
+
+                  {accounts.length === 0 ? (
+                    <div className="rounded-DEFAULT px-gutter-md py-2 bg-light-surface dark:bg-dark-surface-container-lowest border border-dashed border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-2">
+                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                        Nenhuma conta cadastrada ainda.
+                      </span>
+                      <Link
+                        href="/contas"
+                        onClick={closeQuickAdd}
+                        className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline shrink-0"
+                      >
+                        Criar conta
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="flex gap-gutter-xs overflow-x-auto no-scrollbar pb-1">
+                      <button
+                        type="button"
+                        onClick={() => setAccountId("")}
+                        className={`shrink-0 px-3 py-1.5 rounded-full border font-label text-label-sm transition-editorial ${
+                          accountId === ""
+                            ? "border-light-primary dark:border-dark-primary bg-light-primary-container/60 dark:bg-dark-primary-container/60 text-light-on-primary-container dark:text-dark-on-primary-container"
+                            : "border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-lowest text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                        }`}
+                      >
+                        Sem conta
+                      </button>
+                      {accounts.map((acc) => {
+                        const selected = accountId === acc.id;
+                        return (
+                          <button
+                            key={acc.id}
+                            type="button"
+                            onClick={() => setAccountId(acc.id)}
+                            className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border font-label text-label-sm transition-editorial ${
+                              selected
+                                ? "border-light-primary dark:border-dark-primary bg-light-primary-container/60 dark:bg-dark-primary-container/60 text-light-on-primary-container dark:text-dark-on-primary-container"
+                                : "border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-lowest text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                            }`}
+                          >
+                            <span
+                              className="w-2.5 h-2.5 rounded-full shrink-0"
+                              style={{ backgroundColor: acc.color }}
+                            />
+                            <span>{acc.name}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
           </div>
 
-          {/* Opcoes integradas: Parcelamento e Recorrencia */}
-          {type === "expense" && (
-            <div className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-lowest divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
-              {/* Toggle: Compra parcelada? */}
+          {/* Opcoes integradas: Parcelamento (despesa) e Recorrencia (despesa ou receita) */}
+          <div className="rounded-md border border-light-outline-variant dark:border-dark-outline-variant bg-light-surface dark:bg-dark-surface-container-lowest divide-y divide-light-outline-variant dark:divide-dark-outline-variant">
+            {/* Toggle: Compra parcelada? (apenas para despesas) */}
+            {type === "expense" && (
               <div className="p-gutter-md flex flex-col gap-gutter-md">
                 <div className="flex items-center justify-between gap-gutter-md">
                   <div className="flex items-center gap-gutter-sm min-w-0">
@@ -890,24 +986,29 @@ export function QuickAddModal() {
                   </div>
                 )}
               </div>
+            )}
 
-              {/* Toggle: Gasto recorrente (mensal)? */}
-              <div className="p-gutter-md flex flex-col gap-gutter-md">
-                <div className="flex items-center justify-between gap-gutter-md">
-                  <div className="flex items-center gap-gutter-sm min-w-0">
-                    <Repeat
-                      className="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
-                      strokeWidth={1.5}
-                    />
-                    <div className="flex flex-col min-w-0">
-                      <span className="font-title text-title-md">
-                        Gasto recorrente (mensal)?
-                      </span>
-                      <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                        Ideal para assinaturas e contas fixas
-                      </span>
-                    </div>
+            {/* Toggle: Recorrente mensal */}
+            <div className="p-gutter-md flex flex-col gap-gutter-md">
+              <div className="flex items-center justify-between gap-gutter-md">
+                <div className="flex items-center gap-gutter-sm min-w-0">
+                  <Repeat
+                    className="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+                    strokeWidth={1.5}
+                  />
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-title text-title-md">
+                      {type === "income"
+                        ? "Receita recorrente (mensal)?"
+                        : "Gasto recorrente (mensal)?"}
+                    </span>
+                    <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      {type === "income"
+                        ? "Ideal para salário ou ganhos mensais fixos"
+                        : "Ideal para assinaturas e contas fixas"}
+                    </span>
                   </div>
+                </div>
                   <button
                     type="button"
                     role="switch"
@@ -934,7 +1035,11 @@ export function QuickAddModal() {
                       className="inline-flex items-center gap-gutter-xs font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"
                     >
                       <Calendar className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      <span>Dia de cobrança mensal</span>
+                      <span>
+                        {type === "income"
+                          ? "Dia de recebimento mensal"
+                          : "Dia de cobrança mensal"}
+                      </span>
                     </label>
                     <select
                       id="tx-recurrence-day"
@@ -951,8 +1056,7 @@ export function QuickAddModal() {
                   </div>
                 )}
               </div>
-            </div>
-          )}
+          </div>
 
           {/* Rodape de acoes */}
           <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-gutter-md pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">

@@ -8,58 +8,84 @@ import {
   CalendarClock,
   ChevronRight,
   CreditCard,
+  HandCoins,
   Plus,
   Receipt,
   Repeat,
+  Search,
   Tags,
+  Target,
+  Wallet,
 } from "lucide-react";
 import { CardStudioModal } from "@/components/cards/card-studio-modal";
 import { PhysicalCard } from "@/components/cards/physical-card";
+import {
+  GoalProgressBar,
+  getGoalBadgeClass,
+  getGoalMetrics,
+} from "@/components/goals/goal-progress-bar";
 import { useAppPreferences } from "@/components/providers/app-preferences-provider";
 import { SensitiveValue } from "@/components/ui/sensitive-value";
+import { calculateAccountsBalanceSummary } from "@/lib/accounts-engine";
 import {
   buildUpcomingDeadlines,
   calculateCardInvoice,
   calculateCardUsedLimit,
   formatMonthShort,
+  fromCents,
   getBestPurchaseDayInfo,
   getDefaultCardInvoicePeriod,
   getTodayYMD,
+  parseISODate,
+  toCents,
 } from "@/lib/billing-engine";
 import { getCategoryIcon } from "@/lib/category-icons";
 import {
   formatCurrency,
   formatTransactionDate,
+  getInitials,
   getMonthLabel,
   getPaymentMethodLabel,
 } from "@/lib/format";
-import type { Installment, Invoice, Transaction } from "@/types/database";
+import type {
+  Installment,
+  Invoice,
+  Receivable,
+  Transaction,
+} from "@/types/database";
 
 interface HomeDashboardProps {
   recentTransactions: Transaction[];
+  allTransactions: Transaction[];
   allExpenseTransactions: Transaction[];
   installments: Installment[];
   invoices: Invoice[];
+  pendingReceivables: Receivable[];
   monthlyExpenseTotal: number;
   monthlyIncomeTotal: number;
   monthlyCount: number;
+  monthlyGoal: number;
   currentMonthIndex: number;
 }
 
 export function HomeDashboard({
   recentTransactions,
+  allTransactions,
   allExpenseTransactions,
   installments,
   invoices,
+  pendingReceivables,
   monthlyExpenseTotal,
   monthlyIncomeTotal,
   monthlyCount,
+  monthlyGoal,
   currentMonthIndex,
 }: HomeDashboardProps) {
   const {
     profile,
     cards,
     categories,
+    accounts,
     openQuickAdd,
     openEditTransaction,
   } = useAppPreferences();
@@ -164,6 +190,41 @@ export function HomeDashboard({
   );
 
   const monthName = getMonthLabel(currentMonthIndex);
+  const globalGoalMetrics = useMemo(
+    () => getGoalMetrics(monthlyExpenseTotal, monthlyGoal),
+    [monthlyExpenseTotal, monthlyGoal]
+  );
+
+  // Modulo 1 (opcional): Saldo Total nas Contas
+  const accountsBalanceSummary = useMemo(() => {
+    if (!profile?.enable_income_balance) return null;
+    return calculateAccountsBalanceSummary({
+      accounts,
+      transactions: allTransactions,
+      today,
+    });
+  }, [profile?.enable_income_balance, accounts, allTransactions, today]);
+
+  // Modulo 2 (opcional): Resumo de Dinheiro a Receber
+  const receivablesSummary = useMemo(() => {
+    if (!profile?.enable_receivables) return null;
+    let monthCents = 0;
+    let totalCents = 0;
+    for (const item of pendingReceivables) {
+      const cents = toCents(Number(item.amount));
+      totalCents += cents;
+      const parsed = parseISODate(item.expected_date);
+      if (parsed.year === today.year && parsed.month === today.month) {
+        monthCents += cents;
+      }
+    }
+    return {
+      monthTotal: fromCents(monthCents),
+      overallTotal: fromCents(totalCents),
+      count: pendingReceivables.length,
+      previewItems: pendingReceivables.slice(0, 3),
+    };
+  }, [profile?.enable_receivables, pendingReceivables, today]);
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-section items-start">
@@ -207,6 +268,55 @@ export function HomeDashboard({
               )}
             </div>
 
+            {/* Barra discreta e motivadora da Meta Global Mensal */}
+            {monthlyGoal > 0 ? (
+              <div className="flex flex-col gap-gutter-sm pb-gutter-md mb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
+                <div className="flex items-center justify-between gap-gutter-sm">
+                  <div className="flex items-center gap-gutter-xs min-w-0">
+                    <Target
+                      className="w-3.5 h-3.5 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
+                      strokeWidth={1.5}
+                    />
+                    <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                      Meta mensal ·{" "}
+                      <SensitiveValue>
+                        {formatCurrency(monthlyGoal)}
+                      </SensitiveValue>
+                    </span>
+                  </div>
+
+                  <Link
+                    href="/relatorios?aba=metas"
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-label text-[11px] leading-none transition-editorial hover:opacity-85 ${getGoalBadgeClass(
+                      globalGoalMetrics.tone
+                    )}`}
+                  >
+                    <span>{globalGoalMetrics.statusLabel}</span>
+                  </Link>
+                </div>
+
+                <GoalProgressBar
+                  spent={monthlyExpenseTotal}
+                  limit={monthlyGoal}
+                  compact
+                  ariaLabel="Progresso da meta global mensal"
+                />
+              </div>
+            ) : (
+              <div className="pb-gutter-md mb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-between gap-gutter-sm">
+                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant inline-flex items-center gap-1.5">
+                  <Target className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+                  <span>Defina uma meta mensal para acompanhar seu ritmo</span>
+                </span>
+                <Link
+                  href="/relatorios?aba=metas"
+                  className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:opacity-80 shrink-0 transition-editorial"
+                >
+                  Definir
+                </Link>
+              </div>
+            )}
+
             {/* Barra delicada de comprometimento real do limite dos cartoes */}
             <div className="flex flex-col gap-gutter-sm">
               <div
@@ -246,6 +356,109 @@ export function HomeDashboard({
             </div>
           </article>
         </section>
+
+        {/* MODULO 1 (OPCIONAL): Saldo Total nas Contas — visivel somente quando ativado */}
+        {profile?.enable_income_balance && accountsBalanceSummary && (
+          <section aria-labelledby="accounts-balance-title">
+            <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-xl shadow-[var(--shadow-editorial)] flex flex-col gap-gutter-md">
+              <div className="flex items-center justify-between gap-gutter-sm">
+                <div className="flex items-center gap-gutter-xs">
+                  <Wallet
+                    className="w-4 h-4 text-light-primary dark:text-dark-primary shrink-0"
+                    strokeWidth={1.5}
+                  />
+                  <h2
+                    id="accounts-balance-title"
+                    className="font-label text-label-lg text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                  >
+                    Saldo Total nas Contas
+                  </h2>
+                </div>
+
+                <div className="flex items-center gap-gutter-md">
+                  <button
+                    type="button"
+                    onClick={() => openQuickAdd({ defaultType: "income" })}
+                    className="inline-flex items-center gap-1 font-label text-label-sm text-light-primary dark:text-dark-primary hover:opacity-80 transition-editorial"
+                  >
+                    <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <span>Receita</span>
+                  </button>
+                  <Link
+                    href="/contas"
+                    className="inline-flex items-center gap-0.5 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-editorial"
+                  >
+                    <span>Contas</span>
+                    <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  </Link>
+                </div>
+              </div>
+
+              {accountsBalanceSummary.items.length === 0 ? (
+                <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Cadastre sua conta bancária ou carteira com saldo inicial
+                    para acompanhar aqui.
+                  </span>
+                  <Link
+                    href="/contas"
+                    className="inline-flex items-center gap-1 px-gutter-md h-9 rounded-full bg-light-primary-container dark:bg-dark-primary-container text-light-on-primary-container dark:text-dark-on-primary-container font-label text-label-sm transition-editorial hover:opacity-90 shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <span>Cadastrar conta</span>
+                  </Link>
+                </div>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-baseline justify-between gap-gutter-sm">
+                    <p
+                      className={`font-headline text-[28px] leading-tight ${
+                        accountsBalanceSummary.totalBalanceCents < 0
+                          ? "text-burnt-terracotta dark:text-dark-tertiary"
+                          : "text-light-on-surface dark:text-dark-on-surface"
+                      }`}
+                    >
+                      <SensitiveValue>
+                        {formatCurrency(accountsBalanceSummary.totalBalance)}
+                      </SensitiveValue>
+                    </p>
+                    <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                      {accountsBalanceSummary.items.length}{" "}
+                      {accountsBalanceSummary.items.length === 1
+                        ? "conta"
+                        : "contas"}
+                    </span>
+                  </div>
+
+                  <div className="flex gap-gutter-sm overflow-x-auto no-scrollbar pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+                    {accountsBalanceSummary.items.map((item) => (
+                      <Link
+                        key={item.account.id}
+                        href="/contas"
+                        className="shrink-0 flex items-center gap-gutter-sm px-gutter-md py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary/40 dark:hover:border-dark-primary/40 transition-editorial"
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: item.account.color }}
+                        />
+                        <div className="flex flex-col">
+                          <span className="font-label text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant leading-tight">
+                            {item.account.name}
+                          </span>
+                          <span className="font-title text-label-lg text-light-on-surface dark:text-dark-on-surface leading-tight">
+                            <SensitiveValue>
+                              {formatCurrency(item.currentBalance)}
+                            </SensitiveValue>
+                          </span>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </>
+              )}
+            </article>
+          </section>
+        )}
 
         {/* Meus Cartoes (Carrossel horizontal realista com selo Melhor Dia) */}
         <section
@@ -341,6 +554,100 @@ export function HomeDashboard({
 
       {/* Coluna Direita / Secundaria */}
       <div className="lg:col-span-5 flex flex-col gap-section min-w-0">
+        {/* MODULO 2 (OPCIONAL): Dinheiro a Receber — visivel somente quando ativado */}
+        {profile?.enable_receivables && receivablesSummary && (
+          <section
+            aria-labelledby="home-receivables-title"
+            className="flex flex-col gap-gutter-md"
+          >
+            <div className="flex items-center justify-between gap-gutter-md">
+              <div className="flex items-center gap-gutter-xs">
+                <HandCoins
+                  className="w-4 h-4 text-light-primary dark:text-dark-primary"
+                  strokeWidth={1.5}
+                />
+                <h2
+                  id="home-receivables-title"
+                  className="font-display text-headline-md text-light-on-surface dark:text-dark-on-surface"
+                >
+                  Dinheiro a Receber
+                </h2>
+              </div>
+              <Link
+                href="/receber"
+                className="inline-flex items-center gap-0.5 text-light-primary dark:text-dark-primary font-label text-label-sm hover:opacity-80 transition-editorial"
+              >
+                <span>Abrir</span>
+                <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+              </Link>
+            </div>
+
+            <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-lg shadow-[var(--shadow-editorial)] flex flex-col gap-gutter-md">
+              <div className="flex items-baseline justify-between gap-gutter-sm">
+                <div className="flex flex-col">
+                  <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    A receber em {monthName}
+                  </span>
+                  <span className="font-headline text-[24px] leading-tight text-light-primary dark:text-dark-primary">
+                    <SensitiveValue>
+                      {formatCurrency(receivablesSummary.monthTotal)}
+                    </SensitiveValue>
+                  </span>
+                </div>
+                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                  {receivablesSummary.count}{" "}
+                  {receivablesSummary.count === 1 ? "pendente" : "pendentes"}
+                </span>
+              </div>
+
+              {receivablesSummary.previewItems.length === 0 ? (
+                <div className="flex items-center justify-between gap-2 pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
+                  <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                    Ninguém te devendo no momento.
+                  </span>
+                  <Link
+                    href="/receber"
+                    className="font-label text-label-sm text-light-primary dark:text-dark-primary hover:underline shrink-0"
+                  >
+                    Adicionar
+                  </Link>
+                </div>
+              ) : (
+                <ul className="flex flex-col divide-y divide-light-outline-variant dark:divide-dark-outline-variant border-t border-light-outline-variant dark:border-dark-outline-variant">
+                  {receivablesSummary.previewItems.map((item) => (
+                    <li key={item.id}>
+                      <Link
+                        href="/receber"
+                        className="py-2.5 last:pb-0 flex items-center justify-between gap-gutter-sm transition-editorial hover:opacity-80"
+                      >
+                        <div className="flex items-center gap-gutter-sm min-w-0">
+                          <span className="w-8 h-8 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container text-light-on-secondary-container dark:text-dark-on-secondary-container font-label text-[11px] flex items-center justify-center shrink-0">
+                            {getInitials(item.person_name)}
+                          </span>
+                          <div className="flex flex-col min-w-0">
+                            <span className="font-body text-body-sm font-medium truncate">
+                              {item.description}
+                            </span>
+                            <span className="font-body text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums truncate">
+                              {item.person_name} ·{" "}
+                              {formatTransactionDate(item.expected_date)}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="font-title text-label-lg text-light-primary dark:text-dark-primary shrink-0">
+                          <SensitiveValue>
+                            {formatCurrency(Number(item.amount))}
+                          </SensitiveValue>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          </section>
+        )}
+
         {/* Card Compacto: Proximos Prazos (Faturas + Contas Recorrentes por urgencia) */}
         <section
           aria-labelledby="upcoming-deadlines-title"
@@ -481,14 +788,23 @@ export function HomeDashboard({
             >
               Últimos Lançamentos
             </h2>
-            <button
-              type="button"
-              onClick={() => openQuickAdd()}
-              className="inline-flex items-center gap-1 text-light-primary dark:text-dark-primary hover:opacity-80 font-label text-label-lg transition-editorial"
-            >
-              <Plus className="w-4 h-4" strokeWidth={1.5} />
-              <span>Novo</span>
-            </button>
+            <div className="flex items-center gap-gutter-md">
+              <Link
+                href="/extrato"
+                className="inline-flex items-center gap-1 text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-sm transition-editorial"
+              >
+                <Search className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>Extrato</span>
+              </Link>
+              <button
+                type="button"
+                onClick={() => openQuickAdd()}
+                className="inline-flex items-center gap-1 text-light-primary dark:text-dark-primary hover:opacity-80 font-label text-label-lg transition-editorial"
+              >
+                <Plus className="w-4 h-4" strokeWidth={1.5} />
+                <span>Novo</span>
+              </button>
+            </div>
           </div>
 
           {recentTransactions.length === 0 ? (

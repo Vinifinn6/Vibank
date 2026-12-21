@@ -6,6 +6,7 @@ import { SetupNotice } from "@/components/ui/setup-notice";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { createClient } from "@/lib/supabase/server";
 import type {
+  Account,
   Card,
   Category,
   NotificationItem,
@@ -38,34 +39,46 @@ export default async function AuthenticatedLayout({
     redirect("/login");
   }
 
-  const [profileResult, notificationsResult, cardsResult, categoriesResult] =
-    await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-      supabase
-        .from("notifications")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("trigger_at", { ascending: false })
-        .limit(20),
-      supabase
-        .from("cards")
-        .select("*")
-        .eq("user_id", user.id)
-        .eq("is_active", true)
-        .order("created_at", { ascending: true }),
-      supabase
-        .from("categories")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("type", { ascending: true })
-        .order("name", { ascending: true }),
-    ]);
+  const [
+    profileResult,
+    notificationsResult,
+    cardsResult,
+    categoriesResult,
+    accountsResult,
+  ] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+    supabase
+      .from("notifications")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("trigger_at", { ascending: false })
+      .limit(20),
+    supabase
+      .from("cards")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("categories")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("type", { ascending: true })
+      .order("name", { ascending: true }),
+    supabase
+      .from("accounts")
+      .select("*")
+      .eq("user_id", user.id)
+      .eq("is_active", true)
+      .order("created_at", { ascending: true }),
+  ]);
 
   const profile = (profileResult.data as Profile | null) ?? null;
   const notifications =
     (notificationsResult.data as NotificationItem[] | null) ?? [];
   const cards = (cardsResult.data as Card[] | null) ?? [];
   const categories = (categoriesResult.data as Category[] | null) ?? [];
+  const accounts = (accountsResult.data as Account[] | null) ?? [];
 
   return (
     <AppPreferencesProvider
@@ -73,6 +86,7 @@ export default async function AuthenticatedLayout({
       initialNotifications={notifications}
       initialCards={cards}
       initialCategories={categories}
+      initialAccounts={accounts}
     >
       <AppShell userEmail={user.email}>{children}</AppShell>
     </AppPreferencesProvider>

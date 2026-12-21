@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -10,6 +10,8 @@ import {
   CreditCard,
   Eye,
   EyeOff,
+  FileText,
+  HandCoins,
   Home,
   Layers,
   LogOut,
@@ -17,6 +19,7 @@ import {
   Plus,
   Settings,
   Sun,
+  Wallet,
   X,
 } from "lucide-react";
 import { useAppPreferences } from "@/components/providers/app-preferences-provider";
@@ -29,13 +32,11 @@ interface AppShellProps {
   userEmail?: string | null;
 }
 
-const NAV_ITEMS = [
-  { href: "/", label: "Início", icon: Home },
-  { href: "/cartoes", label: "Cartões", icon: CreditCard },
-  { href: "/parcelas", label: "Parcelas", icon: Layers },
-  { href: "/relatorios", label: "Relatórios", icon: BarChart2 },
-  { href: "/ajustes", label: "Ajustes", icon: Settings },
-] as const;
+interface NavItem {
+  href: string;
+  label: string;
+  icon: typeof Home;
+}
 
 export function AppShell({ children, userEmail }: AppShellProps) {
   const pathname = usePathname();
@@ -55,6 +56,26 @@ export function AppShell({ children, userEmail }: AppShellProps) {
   } = useAppPreferences();
 
   const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const navItems = useMemo<NavItem[]>(() => {
+    const items: NavItem[] = [
+      { href: "/", label: "Início", icon: Home },
+      { href: "/cartoes", label: "Cartões", icon: CreditCard },
+    ];
+    if (profile?.enable_income_balance) {
+      items.push({ href: "/contas", label: "Contas", icon: Wallet });
+    }
+    items.push({ href: "/parcelas", label: "Parcelas", icon: Layers });
+    if (profile?.enable_receivables) {
+      items.push({ href: "/receber", label: "A Receber", icon: HandCoins });
+    }
+    items.push(
+      { href: "/relatorios", label: "Relatórios", icon: BarChart2 },
+      { href: "/extrato", label: "Extrato", icon: FileText },
+      { href: "/ajustes", label: "Ajustes", icon: Settings }
+    );
+    return items;
+  }, [profile?.enable_income_balance, profile?.enable_receivables]);
 
   const firstName = getFirstName(profile?.full_name, userEmail);
   const initials = getInitials(profile?.full_name, userEmail);
@@ -117,7 +138,7 @@ export function AppShell({ children, userEmail }: AppShellProps) {
 
           {/* Links de Navegacao */}
           <nav className="flex flex-col gap-gutter-xs">
-            {NAV_ITEMS.map((item) => {
+            {navItems.map((item) => {
               const Icon = item.icon;
               const active = isActiveRoute(item.href);
 

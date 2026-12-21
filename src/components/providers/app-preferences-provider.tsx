@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type Dispatch,
   type ReactNode,
@@ -13,10 +14,12 @@ import {
 } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type {
+  Account,
   Card,
   Category,
   NotificationItem,
   Profile,
+  ThemePreference,
   Transaction,
 } from "@/types/database";
 
@@ -25,16 +28,19 @@ type ActiveTheme = "light" | "dark";
 export interface OpenQuickAddOptions {
   defaultCardId?: string | null;
   defaultType?: "expense" | "income";
+  defaultAccountId?: string | null;
 }
 
 interface AppPreferencesContextValue {
   theme: ActiveTheme;
+  themePreference: ThemePreference;
   toggleTheme: () => void;
   setTheme: (next: ActiveTheme) => void;
+  setThemePreference: (next: ThemePreference) => void;
   privacyMode: boolean;
   togglePrivacyMode: () => void;
   profile: Profile | null;
-  setProfile: (profile: Profile | null) => void;
+  setProfile: Dispatch<SetStateAction<Profile | null>>;
   notifications: NotificationItem[];
   unreadCount: number;
   markAllNotificationsRead: () => Promise<void>;
@@ -42,6 +48,8 @@ interface AppPreferencesContextValue {
   setCards: Dispatch<SetStateAction<Card[]>>;
   categories: Category[];
   setCategories: Dispatch<SetStateAction<Category[]>>;
+  accounts: Account[];
+  setAccounts: Dispatch<SetStateAction<Account[]>>;
   isQuickAddOpen: boolean;
   setIsQuickAddOpen: (open: boolean) => void;
   editingTransaction: Transaction | null;
@@ -63,6 +71,19 @@ interface AppPreferencesProviderProps {
   initialNotifications?: NotificationItem[];
   initialCards?: Card[];
   initialCategories?: Category[];
+  initialAccounts?: Account[];
+}
+
+function getSystemTheme(): ActiveTheme {
+  if (typeof window === "undefined" || !window.matchMedia) return "light";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches
+    ? "dark"
+    : "light";
+}
+
+function resolveTheme(preference: ThemePreference): ActiveTheme {
+  if (preference === "system") return getSystemTheme();
+  return preference;
 }
 
 export function AppPreferencesProvider({
@@ -71,19 +92,29 @@ export function AppPreferencesProvider({
   initialNotifications = [],
   initialCards = [],
   initialCategories = [],
+  initialAccounts = [],
 }: AppPreferencesProviderProps) {
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [notifications, setNotifications] =
     useState<NotificationItem[]>(initialNotifications);
   const [cards, setCards] = useState<Card[]>(initialCards);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
+  const [accounts, setAccounts] = useState<Account[]>(initialAccounts);
+
+  const [themePreference, setThemePreferenceState] = useState<ThemePreference>(
+    () => initialProfile?.theme_preference ?? "light"
+  );
   const [theme, setThemeState] = useState<ActiveTheme>(() => {
     if (initialProfile?.theme_preference === "dark") return "dark";
     return "light";
   });
+  const hasLocalThemeChangeRef = useRef(false);
+
   const [privacyMode, setPrivacyMode] = useState<boolean>(
     initialProfile?.privacy_mode ?? false
   );
+  const hasLocalPrivacyChangeRef = useRef(false);
+
   const [isQuickAddOpen, setIsQuickAddOpenState] = useState(false);
   const [editingTransaction, setEditingTransaction] =
     useState<Transaction | null>(null);
@@ -101,31 +132,91 @@ export function AppPreferencesProvider({
   }, [initialCategories]);
 
   useEffect(() => {
+    setAccounts(initialAccounts);
+  }, [initialAccounts]);
+
+  useEffect(() => {
     if (initialProfile) {
       setProfile(initialProfile);
     }
   }, [initialProfile]);
 
+  // Sincroniza preferencia inicial do perfil ou localStorage
   useEffect(() => {
-    const storedTheme = window.localStorage.getItem("aureo-theme");
-    const resolvedTheme: ActiveTheme =
-      initialProfile?.theme_preference === "dark"
-        ? "dark"
-        : initialProfile?.theme_preference === "light"
-          ? "light"
-          : storedTheme === "dark"
-            ? "dark"
-            : "light";
+    if (hasLocalThemeChangeRef.current) return;
 
-    setThemeState(resolvedTheme);
-    document.documentElement.classList.toggle("dark", resolvedTheme === "dark");
-    window.localStorage.setItem("aureo-theme", resolvedTheme);
+    const storedPref = window.localStorage.getItem("aureo-theme-preference");
+    const legacyStored = window.localStorage.getItem("aureo-theme");
+    const profilePref = initialProfile?.theme_preference;
+
+    let resolvedPref: ThemePreference = "light";
+    if (
+      profilePref === "light" ||
+      profilePref === "dark" ||
+      profilePref === "system"
+    ) {
+      resolvedPref = profilePref;
+    } else if (
+      storedPref === "light" ||
+      storedPref === "dark" ||
+      storedPref === "system"
+    ) {
+      resolvedPref = storedPref;
+    } else if (legacyStored === "dark" || legacyStored === "light") {
+      resolvedPref = legacyStored;
+    }
+
+    setThemePreferenceState(resolvedPref);
   }, [initialProfile?.theme_preference]);
 
+  // Aplica a classe .dark no <html> e escuta mudancas do sistema quando em modo "system"
   useEffect(() => {
-    if (typeof initialProfile?.privacy_mode === "boolean") {
-      setPrivacyMode(initialProfile.privacy_mode);
+    const apply = () => {
+      const resolved = resolveTheme(themePreference);
+      setThemeState(resolved);
+      document.documentElement.classList.toggle("dark", resolved === "dark");
+      window.localStorage.setItem("aureo-theme-preference", themePreference);
+      window.localStorage.setItem("aureo-theme", resolved);
+    };
+
+    apply();
+
+    if (themePreference !== "system" || !window.matchMedia) return;
+
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const listener = () => apply();
+
+    if (typeof mediaQuery.addEventListener === "function") {
+      mediaQuery.addEventListener("change", listener);
+      return () => mediaQuery.removeEventListener("change", listener);
     }
+    mediaQuery.addListener(listener);
+    return () => mediaQuery.removeListener(listener);
+  }, [themePreference]);
+
+  useEffect(() => {
+    if (hasLocalPrivacyChangeRef.current) return;
+
+    const storedPrivacy = window.localStorage.getItem("aureo-privacy-mode");
+    const resolvedPrivacy: boolean =
+      storedPrivacy === "true"
+        ? true
+        : storedPrivacy === "false"
+          ? false
+          : typeof initialProfile?.privacy_mode === "boolean"
+            ? initialProfile.privacy_mode
+            : false;
+
+    setPrivacyMode(resolvedPrivacy);
+    if (resolvedPrivacy) {
+      document.documentElement.dataset.privacy = "true";
+    } else {
+      delete document.documentElement.dataset.privacy;
+    }
+    window.localStorage.setItem(
+      "aureo-privacy-mode",
+      resolvedPrivacy ? "true" : "false"
+    );
   }, [initialProfile?.privacy_mode]);
 
   const persistProfileField = useCallback(
@@ -143,24 +234,42 @@ export function AppPreferencesProvider({
     [profile?.id]
   );
 
-  const setTheme = useCallback(
-    (next: ActiveTheme) => {
-      setThemeState(next);
-      document.documentElement.classList.toggle("dark", next === "dark");
-      window.localStorage.setItem("aureo-theme", next);
+  const setThemePreference = useCallback(
+    (next: ThemePreference) => {
+      hasLocalThemeChangeRef.current = true;
+      setThemePreferenceState(next);
+      const resolved = resolveTheme(next);
+      setThemeState(resolved);
+      document.documentElement.classList.toggle("dark", resolved === "dark");
+      window.localStorage.setItem("aureo-theme-preference", next);
+      window.localStorage.setItem("aureo-theme", resolved);
       setProfile((prev) => (prev ? { ...prev, theme_preference: next } : prev));
       void persistProfileField({ theme_preference: next });
     },
     [persistProfileField]
   );
 
+  const setTheme = useCallback(
+    (next: ActiveTheme) => {
+      setThemePreference(next);
+    },
+    [setThemePreference]
+  );
+
   const toggleTheme = useCallback(() => {
-    setTheme(theme === "dark" ? "light" : "dark");
-  }, [setTheme, theme]);
+    setThemePreference(theme === "dark" ? "light" : "dark");
+  }, [setThemePreference, theme]);
 
   const togglePrivacyMode = useCallback(() => {
+    hasLocalPrivacyChangeRef.current = true;
     setPrivacyMode((prev) => {
       const next = !prev;
+      if (next) {
+        document.documentElement.dataset.privacy = "true";
+      } else {
+        delete document.documentElement.dataset.privacy;
+      }
+      window.localStorage.setItem("aureo-privacy-mode", next ? "true" : "false");
       setProfile((p) => (p ? { ...p, privacy_mode: next } : p));
       void persistProfileField({ privacy_mode: next });
       return next;
@@ -219,8 +328,10 @@ export function AppPreferencesProvider({
   const value = useMemo<AppPreferencesContextValue>(
     () => ({
       theme,
+      themePreference,
       toggleTheme,
       setTheme,
+      setThemePreference,
       privacyMode,
       togglePrivacyMode,
       profile,
@@ -232,6 +343,8 @@ export function AppPreferencesProvider({
       setCards,
       categories,
       setCategories,
+      accounts,
+      setAccounts,
       isQuickAddOpen,
       setIsQuickAddOpen,
       editingTransaction,
@@ -244,8 +357,10 @@ export function AppPreferencesProvider({
     }),
     [
       theme,
+      themePreference,
       toggleTheme,
       setTheme,
+      setThemePreference,
       privacyMode,
       togglePrivacyMode,
       profile,
@@ -254,6 +369,7 @@ export function AppPreferencesProvider({
       markAllNotificationsRead,
       cards,
       categories,
+      accounts,
       isQuickAddOpen,
       setIsQuickAddOpen,
       editingTransaction,

@@ -480,22 +480,38 @@ export function PurchaseSimulatorDrawer({
                                 : "Impacto calculado nas próximas faturas"}
                         </span>
                         <p className="font-body text-body-sm opacity-90 tabular-nums">
-                          {totalInstallments === 1
-                            ? `Valor único de ${formatCurrency(
-                                simulation.installmentAmount
-                              )} na fatura de ${formatMonthYearFull(
+                          {totalInstallments === 1 ? (
+                            <>
+                              Valor único de{" "}
+                              <SensitiveValue>
+                                {formatCurrency(simulation.installmentAmount)}
+                              </SensitiveValue>{" "}
+                              na fatura de{" "}
+                              {formatMonthYearFull(
                                 simulation.firstPeriod.year,
                                 simulation.firstPeriod.month
-                              )}.`
-                            : `${totalInstallments}x de ${formatCurrency(
-                                simulation.installmentAmount
-                              )} · Começa em ${formatMonthYearShort(
+                              )}
+                              .
+                            </>
+                          ) : (
+                            <>
+                              {totalInstallments}x de{" "}
+                              <SensitiveValue>
+                                {formatCurrency(simulation.installmentAmount)}
+                              </SensitiveValue>{" "}
+                              · Começa em{" "}
+                              {formatMonthYearShort(
                                 simulation.firstPeriod.year,
                                 simulation.firstPeriod.month
-                              )} e quita em ${formatMonthYearShort(
+                              )}{" "}
+                              e quita em{" "}
+                              {formatMonthYearShort(
                                 simulation.lastPeriod.year,
                                 simulation.lastPeriod.month
-                              )}.`}
+                              )}
+                              .
+                            </>
+                          )}
                         </p>
                         {simulation.exceedsCardLimit && (
                           <p className="font-body text-body-sm opacity-90 tabular-nums">
@@ -581,9 +597,16 @@ export function PurchaseSimulatorDrawer({
                                       : "bg-light-primary-container/70 dark:bg-dark-primary-container/70 text-light-on-primary-container dark:text-dark-on-primary-container"
                                   }`}
                                 >
-                                  {row.exceedsGoal
-                                    ? `Acima em ${formatCurrency(row.goalOverflow)}`
-                                    : "Dentro da meta"}
+                                  {row.exceedsGoal ? (
+                                    <>
+                                      Acima em{" "}
+                                      <SensitiveValue>
+                                        {formatCurrency(row.goalOverflow)}
+                                      </SensitiveValue>
+                                    </>
+                                  ) : (
+                                    "Dentro da meta"
+                                  )}
                                 </span>
                               )}
                             </div>

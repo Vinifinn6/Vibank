@@ -46,14 +46,21 @@ export const viewport: Viewport = {
   ],
 };
 
-const themeInitScript = `
+const preferencesInitScript = `
 (function() {
   try {
-    var stored = localStorage.getItem('aureo-theme');
-    if (stored === 'dark') {
+    var pref = localStorage.getItem('aureo-theme-preference') || localStorage.getItem('aureo-theme') || 'light';
+    var isDark = pref === 'dark' || (pref === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    if (isDark) {
       document.documentElement.classList.add('dark');
     } else {
       document.documentElement.classList.remove('dark');
+    }
+    var storedPrivacy = localStorage.getItem('aureo-privacy-mode');
+    if (storedPrivacy === 'true') {
+      document.documentElement.dataset.privacy = 'true';
+    } else {
+      delete document.documentElement.dataset.privacy;
     }
   } catch (e) {}
 })();
@@ -71,7 +78,7 @@ export default function RootLayout({
       className={`${instrumentSerif.variable} ${plusJakartaSans.variable}`}
     >
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: preferencesInitScript }} />
       </head>
       <body className="min-h-screen bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-light-primary-container selection:text-light-on-primary-container">
         {children}

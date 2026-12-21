@@ -1,58 +1,100 @@
-import { BarChart2, PieChart } from "lucide-react";
+import { ReportsDashboard } from "@/components/reports/reports-dashboard";
+import { createClient } from "@/lib/supabase/server";
+import type {
+  Budget,
+  Card,
+  Category,
+  Installment,
+  Invoice,
+  Transaction,
+} from "@/types/database";
 
 export const metadata = {
   title: "Relatórios",
 };
 
-export default function RelatoriosPage() {
+interface RelatoriosPageProps {
+  searchParams?: Promise<{ aba?: string }>;
+}
+
+export default async function RelatoriosPage({
+  searchParams,
+}: RelatoriosPageProps) {
+  const params = searchParams ? await searchParams : undefined;
+  const initialTab = params?.aba === "metas" ? "metas" : "graficos";
+
+  const supabase = await createClient();
+
+  let transactions: Transaction[] = [];
+  let installments: Installment[] = [];
+  let invoices: Invoice[] = [];
+  let cards: Card[] = [];
+  let categories: Category[] = [];
+  let budgets: Budget[] = [];
+
+  if (supabase) {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (user) {
+      const [
+        transactionsRes,
+        installmentsRes,
+        invoicesRes,
+        cardsRes,
+        categoriesRes,
+        budgetsRes,
+      ] = await Promise.all([
+        supabase
+          .from("transactions")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("purchase_date", { ascending: false }),
+        supabase
+          .from("installments")
+          .select("*")
+          .eq("user_id", user.id),
+        supabase
+          .from("invoices")
+          .select("*")
+          .eq("user_id", user.id),
+        supabase
+          .from("cards")
+          .select("*")
+          .eq("user_id", user.id)
+          .eq("is_active", true)
+          .order("created_at", { ascending: true }),
+        supabase
+          .from("categories")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("name", { ascending: true }),
+        supabase
+          .from("budgets")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("updated_at", { ascending: false }),
+      ]);
+
+      transactions = (transactionsRes.data as Transaction[] | null) ?? [];
+      installments = (installmentsRes.data as Installment[] | null) ?? [];
+      invoices = (invoicesRes.data as Invoice[] | null) ?? [];
+      cards = (cardsRes.data as Card[] | null) ?? [];
+      categories = (categoriesRes.data as Category[] | null) ?? [];
+      budgets = (budgetsRes.data as Budget[] | null) ?? [];
+    }
+  }
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-section items-start">
-      <div className="lg:col-span-6">
-        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-xl shadow-[var(--shadow-editorial)] flex flex-col gap-gutter-lg">
-          <div className="flex items-center justify-between gap-gutter-sm">
-            <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-display text-headline-md">
-                Gastos por Categoria
-              </h2>
-              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Distribuição mensal com paleta terrosa
-              </span>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              <PieChart className="w-4 h-4" strokeWidth={1.5} />
-            </div>
-          </div>
-
-          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            Os gráficos interativos de rosca e evolução mensal (com Recharts)
-            entrarão em cena assim que cadastrarmos os primeiros lançamentos nas
-            próximas etapas.
-          </p>
-        </article>
-      </div>
-
-      <div className="lg:col-span-6">
-        <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-xl shadow-[var(--shadow-editorial)] flex flex-col gap-gutter-lg">
-          <div className="flex items-center justify-between gap-gutter-sm">
-            <div className="flex flex-col gap-gutter-xs">
-              <h2 className="font-display text-headline-md">
-                Metas e Orçamentos
-              </h2>
-              <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                Meta global mensal e limites por categoria
-              </span>
-            </div>
-            <div className="w-10 h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant">
-              <BarChart2 className="w-4 h-4" strokeWidth={1.5} />
-            </div>
-          </div>
-
-          <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
-            A estrutura de metas já está salva no seu Supabase e será conectada
-            a esta tela para acompanhar seu ritmo com tranquilidade.
-          </p>
-        </article>
-      </div>
-    </div>
+    <ReportsDashboard
+      initialTransactions={transactions}
+      initialInstallments={installments}
+      initialInvoices={invoices}
+      initialCards={cards}
+      initialCategories={categories}
+      initialBudgets={budgets}
+      initialTab={initialTab}
+    />
   );
 }

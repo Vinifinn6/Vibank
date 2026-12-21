@@ -119,3 +119,28 @@ export interface Budget {
   created_at: string;
   updated_at: string;
 }
+
+export interface Account {
+  id: string;
+  user_id: string;
+  name: string;
+  color: string;
+  initial_balance: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Receivable {
+  id: string;
+  user_id: string;
+  person_name: string;
+  description: string;
+  amount: number;
+  expected_date: string; // YYYY-MM-DD
+  is_recurring: boolean;
+  status: "pending" | "received";
+  received_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
