@@ -159,7 +159,7 @@ export function CardsManager({
                   />
                 </Link>
 
-                <div className="flex items-center justify-between gap-gutter-md px-1">
+                <div className="flex flex-wrap items-center justify-between gap-gutter-sm px-1">
                   <div className="flex flex-col gap-0.5 min-w-0">
                     <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       Limite disponível

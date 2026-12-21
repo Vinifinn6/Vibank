@@ -431,23 +431,23 @@ export function ReportsDashboard({
         </div>
 
         {/* Alternador principal: Graficos vs Metas */}
-        <div className="inline-flex self-start items-center p-1 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-[var(--shadow-editorial)]">
+        <div className="inline-flex self-start max-w-full items-center p-1 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant shadow-[var(--shadow-editorial)]">
           <button
             type="button"
             onClick={() => setActiveTab("graficos")}
-            className={`inline-flex items-center gap-gutter-xs px-gutter-lg h-9 rounded-full font-label text-label-lg transition-editorial ${
+            className={`inline-flex items-center gap-1.5 sm:gap-gutter-xs px-3 sm:px-gutter-lg h-9 rounded-full font-label text-label-sm sm:text-label-lg whitespace-nowrap transition-editorial ${
               activeTab === "graficos"
                 ? "bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"
                 : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
             }`}
           >
-            <PieChartIcon className="w-4 h-4" strokeWidth={1.5} />
+            <PieChartIcon className="w-4 h-4 shrink-0" strokeWidth={1.5} />
             <span>Análise &amp; Gráficos</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("metas")}
-            className={`inline-flex items-center gap-gutter-xs px-gutter-lg h-9 rounded-full font-label text-label-lg transition-editorial ${
+            className={`inline-flex items-center gap-1.5 sm:gap-gutter-xs px-3 sm:px-gutter-lg h-9 rounded-full font-label text-label-sm sm:text-label-lg whitespace-nowrap transition-editorial ${
               activeTab === "metas"
                 ? "bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary"
                 : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
@@ -930,8 +930,8 @@ export function ReportsDashboard({
                         nameKey="name"
                         cx="50%"
                         cy="50%"
-                        innerRadius={68}
-                        outerRadius={98}
+                        innerRadius={62}
+                        outerRadius={90}
                         paddingAngle={summary.categoryBreakdown.length > 1 ? 3 : 0}
                         cornerRadius={6}
                         stroke="none"
@@ -1026,7 +1026,7 @@ export function ReportsDashboard({
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-gutter-md shrink-0">
+                        <div className="flex items-center gap-2 sm:gap-gutter-md shrink-0">
                           <span
                             className="inline-flex items-center px-2 py-0.5 rounded-full font-label text-[11px] tabular-nums"
                             style={{
@@ -1036,7 +1036,7 @@ export function ReportsDashboard({
                           >
                             {formatPercentPT(item.percentage)}
                           </span>
-                          <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface min-w-[84px] text-right">
+                          <span className="font-title text-label-lg sm:text-title-md text-light-on-surface dark:text-dark-on-surface min-w-[70px] sm:min-w-[84px] text-right whitespace-nowrap">
                             <SensitiveValue>
                               {formatCurrency(item.amount)}
                             </SensitiveValue>
@@ -1239,8 +1239,8 @@ export function ReportsDashboard({
                           dataKey="shortLabel"
                           axisLine={false}
                           tickLine={false}
-                          width={96}
-                          tick={{ fill: axisColor, fontSize: 12 }}
+                          width={80}
+                          tick={{ fill: axisColor, fontSize: 11 }}
                         />
                         <Tooltip
                           cursor={{

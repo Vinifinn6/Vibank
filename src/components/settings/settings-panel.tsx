@@ -30,6 +30,8 @@ import {
 } from "lucide-react";
 import { useAppPreferences } from "@/components/providers/app-preferences-provider";
 import { AvatarCropModal } from "@/components/settings/avatar-crop-modal";
+import { InstallPwaCard } from "@/components/settings/install-pwa-card";
+import { NotificationsSettingsCard } from "@/components/settings/notifications-settings-card";
 import {
   extractStoragePathFromPublicUrl,
   type CompressedAvatarResult,
@@ -711,7 +713,7 @@ export function SettingsPanel({
                     onChange={(e) =>
                       setMonthlyGoalCents(digitsToCents(e.target.value))
                     }
-                    className="flex-1 h-10 px-3 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-body-md tabular-nums focus:outline-none focus:border-light-primary"
+                    className="flex-1 min-w-0 h-10 px-3 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant text-body-md tabular-nums focus:outline-none focus:border-light-primary"
                   />
                   <button
                     type="submit"
@@ -725,6 +727,9 @@ export function SettingsPanel({
               </form>
             </div>
           </article>
+
+          {/* Guia discreto: Instalar no celular (PWA Android & iOS) */}
+          <InstallPwaCard />
         </div>
 
         {/* Coluna Direita: Central de Modulos Opcionais + Aparencia e Privacidade */}
@@ -802,7 +807,7 @@ export function SettingsPanel({
                 {enableIncomeBalance && (
                   <Link
                     href="/contas"
-                    className="ml-13 inline-flex items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary/40 dark:hover:border-dark-primary/40 transition-editorial"
+                    className="sm:ml-13 inline-flex items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary/40 dark:hover:border-dark-primary/40 transition-editorial"
                   >
                     <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface tabular-nums">
                       Gerenciar contas bancárias e carteira (
@@ -871,7 +876,7 @@ export function SettingsPanel({
                 {enableReceivables && (
                   <Link
                     href="/receber"
-                    className="ml-13 inline-flex items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary/40 dark:hover:border-dark-primary/40 transition-editorial"
+                    className="sm:ml-13 inline-flex items-center justify-between gap-gutter-sm px-gutter-md py-2 rounded-DEFAULT bg-light-surface dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant hover:border-light-primary/40 dark:hover:border-dark-primary/40 transition-editorial"
                   >
                     <span className="font-label text-label-sm text-light-on-surface dark:text-dark-on-surface">
                       Abrir painel de Dinheiro a Receber
@@ -885,6 +890,9 @@ export function SettingsPanel({
               </div>
             </div>
           </article>
+
+          {/* Notificacoes e Lembretes (Central In-App + Web Push PWA) */}
+          <NotificationsSettingsCard />
 
           {/* Aparencia e Privacidade */}
           <article className="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-xl shadow-[var(--shadow-editorial)] flex flex-col gap-gutter-xl">

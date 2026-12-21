@@ -365,7 +365,7 @@ export function CategoriesManager() {
           onClick={closeModal}
         >
           <div
-            className="w-full sm:max-w-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border-t sm:border border-light-outline-variant dark:border-dark-outline-variant rounded-t-xl sm:rounded-xl shadow-[var(--shadow-floating)] max-h-[92vh] flex flex-col overflow-hidden"
+            className="w-full sm:max-w-xl bg-light-surface-container-lowest dark:bg-dark-surface-container border-t sm:border border-light-outline-variant dark:border-dark-outline-variant rounded-t-xl sm:rounded-xl shadow-[var(--shadow-floating)] max-h-[92dvh] flex flex-col overflow-hidden sheet-safe"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Cabecalho */}

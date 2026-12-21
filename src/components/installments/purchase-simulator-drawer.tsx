@@ -180,7 +180,7 @@ export function PurchaseSimulatorDrawer({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-xl h-full bg-light-surface-container-lowest dark:bg-dark-surface-container border-l border-light-outline-variant dark:border-dark-outline-variant shadow-[var(--shadow-floating)] flex flex-col overflow-hidden"
+        className="w-full max-w-xl h-full bg-light-surface-container-lowest dark:bg-dark-surface-container border-l border-light-outline-variant dark:border-dark-outline-variant shadow-[var(--shadow-floating)] flex flex-col overflow-hidden drawer-safe"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabecalho */}

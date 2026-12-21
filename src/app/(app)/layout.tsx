@@ -51,8 +51,9 @@ export default async function AuthenticatedLayout({
       .from("notifications")
       .select("*")
       .eq("user_id", user.id)
+      .eq("is_dismissed", false)
       .order("trigger_at", { ascending: false })
-      .limit(20),
+      .limit(40),
     supabase
       .from("cards")
       .select("*")
@@ -73,9 +74,21 @@ export default async function AuthenticatedLayout({
       .order("created_at", { ascending: true }),
   ]);
 
-  const profile = (profileResult.data as Profile | null) ?? null;
-  const notifications =
+  let notifications =
     (notificationsResult.data as NotificationItem[] | null) ?? [];
+
+  // Fallback gracioso se a coluna is_dismissed (Etapa 6) ainda nao foi criada no Supabase
+  if (notificationsResult.error) {
+    const fallbackRes = await supabase
+      .from("notifications")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("trigger_at", { ascending: false })
+      .limit(40);
+    notifications = (fallbackRes.data as NotificationItem[] | null) ?? [];
+  }
+
+  const profile = (profileResult.data as Profile | null) ?? null;
   const cards = (cardsResult.data as Card[] | null) ?? [];
   const categories = (categoriesResult.data as Category[] | null) ?? [];
   const accounts = (accountsResult.data as Account[] | null) ?? [];

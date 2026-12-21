@@ -6,7 +6,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart2,
   Bell,
-  Check,
   CreditCard,
   Eye,
   EyeOff,
@@ -20,8 +19,8 @@ import {
   Settings,
   Sun,
   Wallet,
-  X,
 } from "lucide-react";
+import { NotificationsDrawer } from "@/components/notifications/notifications-drawer";
 import { useAppPreferences } from "@/components/providers/app-preferences-provider";
 import { QuickAddModal } from "@/components/transactions/quick-add-modal";
 import { formatHeaderDate, getFirstName, getInitials } from "@/lib/format";
@@ -47,11 +46,8 @@ export function AppShell({ children, userEmail }: AppShellProps) {
     privacyMode,
     togglePrivacyMode,
     profile,
-    notifications,
     unreadCount,
-    markAllNotificationsRead,
     openQuickAdd,
-    isNotificationsOpen,
     setIsNotificationsOpen,
   } = useAppPreferences();
 
@@ -99,7 +95,7 @@ export function AppShell({ children, userEmail }: AppShellProps) {
   }
 
   return (
-    <div className="min-h-screen flex bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface">
+    <div className="min-h-screen flex bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface overflow-x-clip">
       {/* Sidebar Desktop (visivel a partir de lg) */}
       <aside
         aria-label="Navegação lateral"
@@ -200,12 +196,12 @@ export function AppShell({ children, userEmail }: AppShellProps) {
         </div>
       </aside>
 
-      {/* Area Principal Centralizada */}
-      <div className="flex-1 min-w-0 flex flex-col pb-28 lg:pb-12">
-        <div className="w-full max-w-5xl mx-auto px-page-margin md:px-gutter-xl pt-gutter-xl flex-1 flex flex-col gap-section">
+      {/* Area Principal Centralizada com safe-areas para iPhone (notch/Dynamic Island) e Android */}
+      <div className="flex-1 min-w-0 flex flex-col pb-safe-nav">
+        <div className="w-full max-w-5xl mx-auto px-4 min-[400px]:px-page-margin md:px-gutter-xl pt-safe-header flex-1 flex flex-col gap-section">
           {/* Cabecalho minimalista (Mobile + Desktop) */}
-          <header className="flex items-center justify-between gap-gutter-md">
-            <div className="flex items-center gap-gutter-md min-w-0">
+          <header className="flex items-center justify-between gap-2 min-[400px]:gap-gutter-md">
+            <div className="flex items-center gap-2.5 min-[400px]:gap-gutter-md min-w-0">
               {/* Avatar visivel no cabecalho mobile */}
               <Link
                 href="/ajustes"
@@ -217,10 +213,10 @@ export function AppShell({ children, userEmail }: AppShellProps) {
                   <img
                     src={profile.avatar_url}
                     alt={`Foto de perfil de ${firstName}`}
-                    className="w-11 h-11 rounded-full object-cover border border-light-outline-variant dark:border-dark-outline-variant"
+                    className="w-10 h-10 min-[400px]:w-11 min-[400px]:h-11 rounded-full object-cover border border-light-outline-variant dark:border-dark-outline-variant"
                   />
                 ) : (
-                  <div className="w-11 h-11 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
+                  <div className="w-10 h-10 min-[400px]:w-11 min-[400px]:h-11 rounded-full bg-light-secondary-container dark:bg-dark-secondary-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center">
                     <span className="font-label text-label-lg text-light-on-secondary-container dark:text-dark-on-secondary-container">
                       {initials}
                     </span>
@@ -229,7 +225,7 @@ export function AppShell({ children, userEmail }: AppShellProps) {
               </Link>
 
               <div className="flex flex-col min-w-0">
-                <h1 className="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface leading-tight truncate">
+                <h1 className="font-display text-[26px] min-[390px]:text-display-lg-mobile md:text-display-lg text-light-on-surface dark:text-dark-on-surface leading-tight truncate">
                   Olá, {firstName}
                 </h1>
                 <div className="inline-flex items-center gap-gutter-xs text-light-on-surface-variant dark:text-dark-on-surface-variant whitespace-nowrap">
@@ -248,17 +244,19 @@ export function AppShell({ children, userEmail }: AppShellProps) {
             </div>
 
             {/* Acoes rapidas do cabecalho */}
-            <div className="flex items-center gap-gutter-sm shrink-0">
+            <div className="flex items-center gap-1.5 min-[400px]:gap-gutter-sm shrink-0">
               {/* Modo Privacidade / Blur */}
               <button
                 type="button"
                 onClick={togglePrivacyMode}
                 aria-label={
-                  privacyMode ? "Exibir valores" : "Ocultar valores (Modo Privacidade)"
+                  privacyMode
+                    ? "Exibir valores"
+                    : "Ocultar valores (Modo Privacidade)"
                 }
                 aria-pressed={privacyMode}
                 title={privacyMode ? "Exibir valores" : "Ocultar valores"}
-                className={`inline-flex items-center justify-center w-10 h-10 rounded-full border transition-editorial focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary ${
+                className={`inline-flex items-center justify-center w-9 h-9 min-[400px]:w-10 min-[400px]:h-10 rounded-full border transition-editorial focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary ${
                   privacyMode
                     ? "bg-light-primary-container dark:bg-dark-primary-container border-light-primary/30 dark:border-dark-primary/30 text-light-on-primary-container dark:text-dark-on-primary-container"
                     : "bg-light-surface-container-lowest dark:bg-dark-surface-container border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
@@ -277,8 +275,12 @@ export function AppShell({ children, userEmail }: AppShellProps) {
                 onClick={toggleTheme}
                 aria-label="Alternar modo claro ou escuro"
                 aria-pressed={theme === "dark"}
-                title={theme === "dark" ? "Mudar para modo claro" : "Mudar para modo escuro"}
-                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface transition-editorial hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+                title={
+                  theme === "dark"
+                    ? "Mudar para modo claro"
+                    : "Mudar para modo escuro"
+                }
+                className="inline-flex items-center justify-center w-9 h-9 min-[400px]:w-10 min-[400px]:h-10 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface transition-editorial hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
               >
                 {theme === "dark" ? (
                   <Sun className="w-4 h-4" strokeWidth={1.5} />
@@ -297,15 +299,17 @@ export function AppShell({ children, userEmail }: AppShellProps) {
                     : "Notificações"
                 }
                 title="Notificações"
-                className="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface transition-editorial hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+                className="relative inline-flex items-center justify-center w-9 h-9 min-[400px]:w-10 min-[400px]:h-10 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface transition-editorial hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
               >
                 <Bell className="w-4 h-4" strokeWidth={1.5} />
                 {unreadCount > 0 && (
                   <span
                     role="status"
-                    aria-label="Nova notificação"
-                    className="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-burnt-terracotta ring-2 ring-light-surface-container-lowest dark:ring-dark-surface-container"
-                  />
+                    aria-label={`${unreadCount} novas notificações`}
+                    className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-burnt-terracotta dark:bg-dark-tertiary text-pure-off-white dark:text-dark-on-tertiary font-label text-[10px] leading-none inline-flex items-center justify-center tabular-nums ring-2 ring-light-surface dark:ring-dark-surface"
+                  >
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
                 )}
               </button>
 
@@ -314,7 +318,7 @@ export function AppShell({ children, userEmail }: AppShellProps) {
                 href="/ajustes"
                 aria-label="Abrir ajustes"
                 title="Ajustes"
-                className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface transition-editorial hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+                className="lg:hidden inline-flex items-center justify-center w-9 h-9 min-[400px]:w-10 min-[400px]:h-10 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface transition-editorial hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
               >
                 <Settings className="w-4 h-4" strokeWidth={1.5} />
               </Link>
@@ -322,161 +326,101 @@ export function AppShell({ children, userEmail }: AppShellProps) {
           </header>
 
           {/* Conteudo da pagina */}
-          <main className="flex-1 flex flex-col gap-section">{children}</main>
+          <main className="flex-1 flex flex-col gap-section min-w-0">
+            {children}
+          </main>
         </div>
       </div>
 
-      {/* Barra de Navegacao Inferior Flutuante (Mobile / Tablet) */}
+      {/* Barra de Navegacao Inferior Flutuante acima da barra de gestos (Mobile / Tablet) */}
       <nav
         aria-label="Navegação principal"
-        className="lg:hidden fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-32px)] max-w-md z-40"
+        className="lg:hidden fixed bottom-safe-nav left-1/2 -translate-x-1/2 w-[calc(100%-24px)] min-[400px]:w-[calc(100%-32px)] max-w-md z-40"
       >
-        <div className="bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-full px-gutter-md py-gutter-sm shadow-[var(--shadow-floating)] flex items-center justify-between gap-gutter-xs">
+        <div className="bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 backdrop-blur-md border border-light-outline-variant dark:border-dark-outline-variant rounded-full px-2.5 min-[390px]:px-gutter-md py-gutter-sm shadow-[var(--shadow-floating)] grid grid-cols-5 items-center">
           {/* Início */}
           <Link
             href="/"
             aria-current={isActiveRoute("/") ? "page" : undefined}
-            className={`flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs px-gutter-xs sm:px-gutter-sm min-w-0 transition-editorial ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 min-w-0 transition-editorial ${
               isActiveRoute("/")
                 ? "text-light-primary dark:text-dark-primary"
                 : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
             }`}
           >
             <Home className="w-5 h-5" strokeWidth={1.5} />
-            <span className="font-label text-label-sm">Início</span>
+            <span className="font-label text-[11px] min-[390px]:text-label-sm leading-tight truncate">
+              Início
+            </span>
           </Link>
 
           {/* Parcelas */}
           <Link
             href="/parcelas"
             aria-current={isActiveRoute("/parcelas") ? "page" : undefined}
-            className={`flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs px-gutter-xs sm:px-gutter-sm min-w-0 transition-editorial ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 min-w-0 transition-editorial ${
               isActiveRoute("/parcelas")
                 ? "text-light-primary dark:text-dark-primary"
                 : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
             }`}
           >
             <Layers className="w-5 h-5" strokeWidth={1.5} />
-            <span className="font-label text-label-sm">Parcelas</span>
+            <span className="font-label text-[11px] min-[390px]:text-label-sm leading-tight truncate">
+              Parcelas
+            </span>
           </Link>
 
           {/* Botao central "+" de acao rapida */}
-          <button
-            type="button"
-            onClick={() => openQuickAdd()}
-            aria-label="Novo lançamento rápido"
-            className="w-11 h-11 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-md inline-flex items-center justify-center transition-editorial hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 shrink-0"
-          >
-            <Plus className="w-5 h-5" strokeWidth={1.5} />
-          </button>
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => openQuickAdd()}
+              aria-label="Novo lançamento rápido"
+              className="w-11 h-11 rounded-full bg-light-primary dark:bg-dark-primary text-light-on-primary dark:text-dark-on-primary shadow-md inline-flex items-center justify-center transition-editorial hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 shrink-0"
+            >
+              <Plus className="w-5 h-5" strokeWidth={1.5} />
+            </button>
+          </div>
 
           {/* Relatorios */}
           <Link
             href="/relatorios"
             aria-current={isActiveRoute("/relatorios") ? "page" : undefined}
-            className={`flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs px-gutter-xs sm:px-gutter-sm min-w-0 transition-editorial ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 min-w-0 transition-editorial ${
               isActiveRoute("/relatorios")
                 ? "text-light-primary dark:text-dark-primary"
                 : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
             }`}
           >
             <BarChart2 className="w-5 h-5" strokeWidth={1.5} />
-            <span className="font-label text-label-sm">Relatórios</span>
+            <span className="font-label text-[11px] min-[390px]:text-label-sm leading-tight truncate">
+              Relatórios
+            </span>
           </Link>
 
           {/* Ajustes */}
           <Link
             href="/ajustes"
             aria-current={isActiveRoute("/ajustes") ? "page" : undefined}
-            className={`flex flex-col items-center justify-center gap-gutter-xs py-gutter-xs px-gutter-xs sm:px-gutter-sm min-w-0 transition-editorial ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 min-w-0 transition-editorial ${
               isActiveRoute("/ajustes")
                 ? "text-light-primary dark:text-dark-primary"
                 : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
             }`}
           >
             <Settings className="w-5 h-5" strokeWidth={1.5} />
-            <span className="font-label text-label-sm">Ajustes</span>
+            <span className="font-label text-[11px] min-[390px]:text-label-sm leading-tight truncate">
+              Ajustes
+            </span>
           </Link>
         </div>
       </nav>
 
-      {/* Modal de Lancamento Rapido (Etapa 2) */}
+      {/* Modal de Lancamento Rapido */}
       <QuickAddModal />
 
-      {/* Drawer de Notificacoes */}
-      {isNotificationsOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="notifications-modal-title"
-          className="fixed inset-0 z-50 bg-deep-charcoal/40 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-gutter-lg"
-          onClick={() => setIsNotificationsOpen(false)}
-        >
-          <div
-            className="w-full max-w-md bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant rounded-xl p-gutter-xl shadow-[var(--shadow-floating)] flex flex-col gap-gutter-lg max-h-[80vh]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between gap-gutter-md">
-              <div className="flex flex-col gap-gutter-xs">
-                <h2
-                  id="notifications-modal-title"
-                  className="font-display text-headline-md leading-tight"
-                >
-                  Notificações
-                </h2>
-                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                  {unreadCount > 0
-                    ? `${unreadCount} aviso${unreadCount > 1 ? "s" : ""} não lido${unreadCount > 1 ? "s" : ""}`
-                    : "Tudo em dia por aqui"}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsNotificationsOpen(false)}
-                aria-label="Fechar notificações"
-                className="w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-editorial"
-              >
-                <X className="w-4 h-4" strokeWidth={1.5} />
-              </button>
-            </div>
-
-            {notifications.length === 0 ? (
-              <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant py-gutter-lg text-center">
-                Nenhuma notificação no momento.
-              </p>
-            ) : (
-              <ul className="flex flex-col divide-y divide-light-outline-variant dark:divide-dark-outline-variant overflow-y-auto">
-                {notifications.map((item) => (
-                  <li key={item.id} className="py-gutter-md flex flex-col gap-gutter-xs">
-                    <div className="flex items-center justify-between gap-gutter-sm">
-                      <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
-                        {item.title}
-                      </span>
-                      {!item.is_read && (
-                        <span className="w-2 h-2 rounded-full bg-burnt-terracotta shrink-0" />
-                      )}
-                    </div>
-                    <p className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
-                      {item.message}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={() => void markAllNotificationsRead()}
-                className="w-full h-10 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface dark:text-dark-on-surface font-label text-label-lg inline-flex items-center justify-center gap-gutter-xs transition-editorial hover:opacity-90"
-              >
-                <Check className="w-4 h-4" strokeWidth={1.5} />
-                <span>Marcar todas como lidas</span>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Central de Notificacoes In-App (Etapa 6) */}
+      <NotificationsDrawer />
     </div>
   );
 }

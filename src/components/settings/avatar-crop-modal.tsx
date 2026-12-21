@@ -84,7 +84,7 @@ export function AvatarCropModal({
       }}
     >
       <div
-        className="w-full sm:max-w-md bg-light-surface-container-lowest dark:bg-dark-surface-container border-t sm:border border-light-outline-variant dark:border-dark-outline-variant rounded-t-xl sm:rounded-xl shadow-[var(--shadow-floating)] overflow-hidden flex flex-col"
+        className="w-full sm:max-w-md bg-light-surface-container-lowest dark:bg-dark-surface-container border-t sm:border border-light-outline-variant dark:border-dark-outline-variant rounded-t-xl sm:rounded-xl shadow-[var(--shadow-floating)] overflow-hidden flex flex-col sheet-safe"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabecalho */}

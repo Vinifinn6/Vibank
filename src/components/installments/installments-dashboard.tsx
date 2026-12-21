@@ -598,6 +598,7 @@ export function InstallmentsDashboard({
                       dataKey="label"
                       axisLine={false}
                       tickLine={false}
+                      minTickGap={14}
                       tick={{
                         fill: axisTickColor,
                         fontSize: 11,
@@ -856,7 +857,7 @@ export function InstallmentsDashboard({
 
                   {/* Acoes: Editar, Adiantar/Quitar, Excluir */}
                   <div className="flex flex-wrap items-center justify-between gap-gutter-xs pt-gutter-sm border-t border-light-outline-variant dark:border-dark-outline-variant">
-                    <div className="flex items-center gap-gutter-xs">
+                    <div className="flex flex-wrap items-center gap-gutter-xs">
                       <button
                         type="button"
                         onClick={() => openEditTransaction(tx)}
@@ -978,7 +979,7 @@ export function InstallmentsDashboard({
           onClick={() => !isAdvancing && setAdvancingPlan(null)}
         >
           <div
-            className="w-full sm:max-w-md bg-light-surface-container-lowest dark:bg-dark-surface-container border-t sm:border border-light-outline-variant dark:border-dark-outline-variant rounded-t-xl sm:rounded-xl shadow-[var(--shadow-floating)] p-gutter-xl flex flex-col gap-gutter-lg"
+            className="w-full sm:max-w-md bg-light-surface-container-lowest dark:bg-dark-surface-container border-t sm:border border-light-outline-variant dark:border-dark-outline-variant rounded-t-xl sm:rounded-xl shadow-[var(--shadow-floating)] p-gutter-xl sheet-safe-padded flex flex-col gap-gutter-lg"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-gutter-md">

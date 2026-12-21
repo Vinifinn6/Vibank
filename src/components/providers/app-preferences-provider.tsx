@@ -43,7 +43,11 @@ interface AppPreferencesContextValue {
   setProfile: Dispatch<SetStateAction<Profile | null>>;
   notifications: NotificationItem[];
   unreadCount: number;
+  isSyncingNotifications: boolean;
+  syncNotifications: () => Promise<void>;
+  markNotificationRead: (id: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
+  clearAllNotifications: () => Promise<void>;
   cards: Card[];
   setCards: Dispatch<SetStateAction<Card[]>>;
   categories: Category[];
@@ -64,6 +68,49 @@ interface AppPreferencesContextValue {
 const AppPreferencesContext = createContext<AppPreferencesContextValue | null>(
   null
 );
+
+const LOCAL_DISMISSED_KEYS_STORAGE = "aureo-dismissed-notification-keys";
+const LOCAL_READ_KEYS_STORAGE = "aureo-read-notification-keys";
+
+function readLocalKeySet(storageKey: string): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      return new Set(parsed.filter((v): v is string => typeof v === "string"));
+    }
+  } catch {
+    // Ignora erro de JSON/storage
+  }
+  return new Set();
+}
+
+function writeLocalKeySet(storageKey: string, keys: Set<string>) {
+  if (typeof window === "undefined") return;
+  try {
+    // Limita tamanho para nao crescer indefinidamente
+    const arr = Array.from(keys).slice(-200);
+    window.localStorage.setItem(storageKey, JSON.stringify(arr));
+  } catch {
+    // Silencioso
+  }
+}
+
+function syncThemeColorMeta(resolved: ActiveTheme) {
+  if (typeof document === "undefined") return;
+  const color = resolved === "dark" ? "#151412" : "#F7F5F0";
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
+  if (metas.length > 0) {
+    metas.forEach((m) => m.setAttribute("content", color));
+  } else {
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = color;
+    document.head.appendChild(meta);
+  }
+}
 
 interface AppPreferencesProviderProps {
   children: ReactNode;
@@ -97,6 +144,7 @@ export function AppPreferencesProvider({
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [notifications, setNotifications] =
     useState<NotificationItem[]>(initialNotifications);
+  const [isSyncingNotifications, setIsSyncingNotifications] = useState(false);
   const [cards, setCards] = useState<Card[]>(initialCards);
   const [categories, setCategories] = useState<Category[]>(initialCategories);
   const [accounts, setAccounts] = useState<Account[]>(initialAccounts);
@@ -121,6 +169,7 @@ export function AppPreferencesProvider({
   const [quickAddDefaults, setQuickAddDefaults] =
     useState<OpenQuickAddOptions | null>(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const isSyncInFlightRef = useRef(false);
 
   // Sincroniza dados quando o Server Component re-renderiza via router.refresh()
   useEffect(() => {
@@ -140,6 +189,56 @@ export function AppPreferencesProvider({
       setProfile(initialProfile);
     }
   }, [initialProfile]);
+
+  const syncNotifications = useCallback(async () => {
+    if (!profile?.id || isSyncInFlightRef.current) return;
+    isSyncInFlightRef.current = true;
+    setIsSyncingNotifications(true);
+
+    try {
+      const response = await fetch("/api/notifications/sync", {
+        method: "POST",
+      });
+      if (!response.ok) return;
+
+      const data = (await response.json()) as {
+        notifications?: NotificationItem[];
+        migrationPending?: boolean;
+      };
+
+      if (!Array.isArray(data.notifications)) return;
+
+      if (data.migrationPending) {
+        const dismissedKeys = readLocalKeySet(LOCAL_DISMISSED_KEYS_STORAGE);
+        const readKeys = readLocalKeySet(LOCAL_READ_KEYS_STORAGE);
+
+        const filtered = data.notifications
+          .filter((item) => {
+            const key = item.event_key || item.id;
+            return !dismissedKeys.has(key);
+          })
+          .map((item) => {
+            const key = item.event_key || item.id;
+            return readKeys.has(key) ? { ...item, is_read: true } : item;
+          });
+
+        setNotifications(filtered);
+      } else {
+        setNotifications(data.notifications);
+      }
+    } catch {
+      // Mantem lista atual caso esteja offline
+    } finally {
+      isSyncInFlightRef.current = false;
+      setIsSyncingNotifications(false);
+    }
+  }, [profile?.id]);
+
+  // Sincroniza automaticamente ao entrar no app e quando dados iniciais mudam apos router.refresh()
+  useEffect(() => {
+    if (!profile?.id) return;
+    void syncNotifications();
+  }, [profile?.id, initialCards, initialCategories, initialAccounts, syncNotifications]);
 
   // Sincroniza preferencia inicial do perfil ou localStorage
   useEffect(() => {
@@ -169,12 +268,13 @@ export function AppPreferencesProvider({
     setThemePreferenceState(resolvedPref);
   }, [initialProfile?.theme_preference]);
 
-  // Aplica a classe .dark no <html> e escuta mudancas do sistema quando em modo "system"
+  // Aplica a classe .dark no <html>, atualiza <meta name="theme-color"> e escuta mudancas do sistema
   useEffect(() => {
     const apply = () => {
       const resolved = resolveTheme(themePreference);
       setThemeState(resolved);
       document.documentElement.classList.toggle("dark", resolved === "dark");
+      syncThemeColorMeta(resolved);
       window.localStorage.setItem("aureo-theme-preference", themePreference);
       window.localStorage.setItem("aureo-theme", resolved);
     };
@@ -241,6 +341,7 @@ export function AppPreferencesProvider({
       const resolved = resolveTheme(next);
       setThemeState(resolved);
       document.documentElement.classList.toggle("dark", resolved === "dark");
+      syncThemeColorMeta(resolved);
       window.localStorage.setItem("aureo-theme-preference", next);
       window.localStorage.setItem("aureo-theme", resolved);
       setProfile((prev) => (prev ? { ...prev, theme_preference: next } : prev));
@@ -276,7 +377,44 @@ export function AppPreferencesProvider({
     });
   }, [persistProfileField]);
 
+  const markNotificationRead = useCallback(
+    async (id: string) => {
+      const target = notifications.find((item) => item.id === id);
+      setNotifications((prev) =>
+        prev.map((item) => (item.id === id ? { ...item, is_read: true } : item))
+      );
+
+      if (id.startsWith("local-")) {
+        const readKeys = readLocalKeySet(LOCAL_READ_KEYS_STORAGE);
+        readKeys.add(target?.event_key || id);
+        writeLocalKeySet(LOCAL_READ_KEYS_STORAGE, readKeys);
+        return;
+      }
+
+      if (!profile?.id) return;
+      try {
+        const supabase = createClient();
+        await supabase
+          .from("notifications")
+          .update({ is_read: true })
+          .eq("id", id)
+          .eq("user_id", profile.id);
+      } catch {
+        // Mantem estado visual atualizado
+      }
+    },
+    [notifications, profile?.id]
+  );
+
   const markAllNotificationsRead = useCallback(async () => {
+    const readKeys = readLocalKeySet(LOCAL_READ_KEYS_STORAGE);
+    notifications.forEach((item) => {
+      if (item.id.startsWith("local-")) {
+        readKeys.add(item.event_key || item.id);
+      }
+    });
+    writeLocalKeySet(LOCAL_READ_KEYS_STORAGE, readKeys);
+
     setNotifications((prev) => prev.map((item) => ({ ...item, is_read: true })));
     if (!profile?.id) return;
     try {
@@ -289,7 +427,38 @@ export function AppPreferencesProvider({
     } catch {
       // Mantem estado visual atualizado
     }
-  }, [profile?.id]);
+  }, [notifications, profile?.id]);
+
+  const clearAllNotifications = useCallback(async () => {
+    // Registra chaves locais descartadas para fallback caso migracao SQL ainda esteja pendente
+    const dismissedKeys = readLocalKeySet(LOCAL_DISMISSED_KEYS_STORAGE);
+    notifications.forEach((item) => {
+      dismissedKeys.add(item.event_key || item.id);
+    });
+    writeLocalKeySet(LOCAL_DISMISSED_KEYS_STORAGE, dismissedKeys);
+
+    setNotifications([]);
+    if (!profile?.id) return;
+
+    try {
+      const supabase = createClient();
+      const { error } = await supabase
+        .from("notifications")
+        .update({ is_dismissed: true, is_read: true })
+        .eq("user_id", profile.id)
+        .eq("is_dismissed", false);
+
+      // Se a coluna is_dismissed ainda nao existe no banco, deleta as linhas antigas
+      if (error) {
+        await supabase
+          .from("notifications")
+          .delete()
+          .eq("user_id", profile.id);
+      }
+    } catch {
+      // Mantem estado limpo
+    }
+  }, [notifications, profile?.id]);
 
   const openQuickAdd = useCallback((options?: OpenQuickAddOptions) => {
     setEditingTransaction(null);
@@ -338,7 +507,11 @@ export function AppPreferencesProvider({
       setProfile,
       notifications,
       unreadCount,
+      isSyncingNotifications,
+      syncNotifications,
+      markNotificationRead,
       markAllNotificationsRead,
+      clearAllNotifications,
       cards,
       setCards,
       categories,
@@ -366,7 +539,11 @@ export function AppPreferencesProvider({
       profile,
       notifications,
       unreadCount,
+      isSyncingNotifications,
+      syncNotifications,
+      markNotificationRead,
       markAllNotificationsRead,
+      clearAllNotifications,
       cards,
       categories,
       accounts,

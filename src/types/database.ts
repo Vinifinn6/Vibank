@@ -16,6 +16,11 @@ export interface Profile {
   enable_income_balance: boolean;
   enable_receivables: boolean;
   privacy_mode: boolean;
+  notifications_enabled?: boolean;
+  notify_days_before?: number[] | null;
+  notify_invoice_closing?: boolean;
+  notify_budget_alerts?: boolean;
+  notify_receivables_overdue?: boolean;
   created_at: string;
   updated_at: string;
 }
@@ -38,9 +43,24 @@ export interface NotificationItem {
   title: string;
   message: string;
   type: "info" | "warning" | "success" | "due_date";
+  event_key?: string | null;
+  action_url?: string | null;
   trigger_at: string;
   is_read: boolean;
+  is_dismissed?: boolean;
+  push_sent_at?: string | null;
   created_at: string;
+}
+
+export interface PushSubscriptionRecord {
+  id: string;
+  user_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  user_agent: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface Card {

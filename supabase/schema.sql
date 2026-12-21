@@ -37,6 +37,12 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   enable_income_balance BOOLEAN NOT NULL DEFAULT FALSE,
   enable_receivables BOOLEAN NOT NULL DEFAULT FALSE,
   privacy_mode BOOLEAN NOT NULL DEFAULT FALSE,
+  -- Preferencias de notificacoes e lembretes (Etapa 6)
+  notifications_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+  notify_days_before SMALLINT[] NOT NULL DEFAULT ARRAY[3, 1, 0]::SMALLINT[],
+  notify_invoice_closing BOOLEAN NOT NULL DEFAULT TRUE,
+  notify_budget_alerts BOOLEAN NOT NULL DEFAULT TRUE,
+  notify_receivables_overdue BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -324,19 +330,59 @@ CREATE TABLE IF NOT EXISTS public.notifications (
   title TEXT NOT NULL,
   message TEXT NOT NULL,
   type TEXT NOT NULL DEFAULT 'info' CHECK (type IN ('info', 'warning', 'success', 'due_date')),
+  event_key TEXT,
+  action_url TEXT,
   trigger_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  is_dismissed BOOLEAN NOT NULL DEFAULT FALSE,
+  push_sent_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_notifications_user_read
   ON public.notifications(user_id, is_read, trigger_at DESC);
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_notifications_user_event_key
+  ON public.notifications(user_id, event_key)
+  WHERE event_key IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user_visible
+  ON public.notifications(user_id, is_dismissed, trigger_at DESC);
+
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "notifications_all_own" ON public.notifications;
 CREATE POLICY "notifications_all_own" ON public.notifications
   FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+-- =============================================================================
+-- 10B. TABELA: push_subscriptions (Inscricoes Web Push por aparelho — Etapa 6)
+-- =============================================================================
+CREATE TABLE IF NOT EXISTS public.push_subscriptions (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  endpoint TEXT NOT NULL,
+  p256dh TEXT NOT NULL,
+  auth TEXT NOT NULL,
+  user_agent TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (user_id, endpoint)
+);
+
+CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user_id
+  ON public.push_subscriptions(user_id);
+
+ALTER TABLE public.push_subscriptions ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "push_subscriptions_all_own" ON public.push_subscriptions;
+CREATE POLICY "push_subscriptions_all_own" ON public.push_subscriptions
+  FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
+DROP TRIGGER IF EXISTS trg_push_subscriptions_updated_at ON public.push_subscriptions;
+CREATE TRIGGER trg_push_subscriptions_updated_at
+  BEFORE UPDATE ON public.push_subscriptions
+  FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
 
 -- =============================================================================
 -- 11. AUTOMACAO AO CRIAR CONTA: Perfil + Categorias iniciais + Boas-vindas

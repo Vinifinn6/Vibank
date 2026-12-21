@@ -459,7 +459,7 @@ export function CardDetailView({
           </div>
         </div>
 
-        <div className="flex items-center gap-gutter-sm">
+        <div className="flex flex-wrap items-center gap-gutter-sm">
           <button
             type="button"
             onClick={() => setIsStudioOpen(true)}
@@ -502,7 +502,7 @@ export function CardDetailView({
               className="w-4 h-4 text-light-primary dark:text-dark-primary shrink-0"
               strokeWidth={1.5}
             />
-            <span className="font-display text-headline-md leading-none truncate">
+            <span className="font-display text-title-lg min-[400px]:text-headline-md leading-tight text-center tabular-nums">
               Fatura de{" "}
               {formatMonthYearFull(selectedPeriod.year, selectedPeriod.month)}
             </span>
@@ -612,12 +612,12 @@ export function CardDetailView({
             </p>
 
             {/* Composicao da fatura selecionada */}
-            <div className="grid grid-cols-3 gap-gutter-sm rounded-md p-gutter-md bg-light-surface dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant">
-              <div className="flex flex-col gap-0.5 min-w-0">
+            <div className="flex flex-col gap-gutter-sm min-[400px]:grid min-[400px]:grid-cols-3 rounded-md p-gutter-md bg-light-surface dark:bg-dark-surface-container-lowest border border-light-outline-variant dark:border-dark-outline-variant">
+              <div className="flex items-center justify-between gap-gutter-sm min-[400px]:flex-col min-[400px]:items-start min-[400px]:justify-start min-[400px]:gap-0.5 min-w-0">
                 <span className="font-label text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
                   Avulsas
                 </span>
-                <span className="font-title text-body-md tabular-nums truncate">
+                <span className="font-title text-body-md tabular-nums whitespace-nowrap min-[400px]:whitespace-normal">
                   <SensitiveValue>
                     {formatCurrency(
                       selectedInvoice.breakdown.singlePurchasesTotal
@@ -625,11 +625,11 @@ export function CardDetailView({
                   </SensitiveValue>
                 </span>
               </div>
-              <div className="flex flex-col gap-0.5 min-w-0 border-l border-light-outline-variant dark:border-dark-outline-variant pl-gutter-sm">
+              <div className="flex items-center justify-between gap-gutter-sm min-[400px]:flex-col min-[400px]:items-start min-[400px]:justify-start min-[400px]:gap-0.5 min-w-0 pt-gutter-sm border-t min-[400px]:pt-0 min-[400px]:border-t-0 min-[400px]:border-l border-light-outline-variant dark:border-dark-outline-variant min-[400px]:pl-gutter-sm">
                 <span className="font-label text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
                   Parcelas
                 </span>
-                <span className="font-title text-body-md tabular-nums truncate">
+                <span className="font-title text-body-md tabular-nums whitespace-nowrap min-[400px]:whitespace-normal">
                   <SensitiveValue>
                     {formatCurrency(
                       selectedInvoice.breakdown.installmentsTotal
@@ -637,11 +637,11 @@ export function CardDetailView({
                   </SensitiveValue>
                 </span>
               </div>
-              <div className="flex flex-col gap-0.5 min-w-0 border-l border-light-outline-variant dark:border-dark-outline-variant pl-gutter-sm">
+              <div className="flex items-center justify-between gap-gutter-sm min-[400px]:flex-col min-[400px]:items-start min-[400px]:justify-start min-[400px]:gap-0.5 min-w-0 pt-gutter-sm border-t min-[400px]:pt-0 min-[400px]:border-t-0 min-[400px]:border-l border-light-outline-variant dark:border-dark-outline-variant min-[400px]:pl-gutter-sm">
                 <span className="font-label text-[11px] text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
                   Recorrentes
                 </span>
-                <span className="font-title text-body-md tabular-nums truncate">
+                <span className="font-title text-body-md tabular-nums whitespace-nowrap min-[400px]:whitespace-normal">
                   <SensitiveValue>
                     {formatCurrency(selectedInvoice.breakdown.recurringTotal)}
                   </SensitiveValue>
@@ -718,8 +718,8 @@ export function CardDetailView({
             {/* Destaque automatico da PROXIMA FATURA apos pagamento */}
             {showNextInvoiceHighlight && (
               <div className="rounded-lg p-gutter-lg bg-light-primary-container/50 dark:bg-dark-primary-container/40 border border-light-primary/25 dark:border-dark-primary/25 flex flex-col gap-gutter-md">
-                <div className="flex items-start justify-between gap-gutter-sm">
-                  <div className="flex flex-col gap-0.5">
+                <div className="flex flex-wrap items-start justify-between gap-gutter-sm">
+                  <div className="flex flex-col gap-0.5 min-w-0">
                     <span className="font-label text-label-sm text-light-primary dark:text-dark-primary uppercase tracking-wider">
                       Próxima fatura atualizada
                     </span>
@@ -727,7 +727,7 @@ export function CardDetailView({
                       {formatMonthYearFull(nextPeriod.year, nextPeriod.month)}
                     </span>
                   </div>
-                  <span className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface">
+                  <span className="font-title text-title-lg text-light-on-surface dark:text-dark-on-surface tabular-nums whitespace-nowrap">
                     <SensitiveValue>
                       {formatCurrency(nextInvoice.totalAmount)}
                     </SensitiveValue>
@@ -739,7 +739,7 @@ export function CardDetailView({
                     <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       Compras após o fechamento ({nextInvoice.breakdown.singleCount})
                     </span>
-                    <span className="font-medium tabular-nums">
+                    <span className="font-medium tabular-nums shrink-0 whitespace-nowrap">
                       <SensitiveValue>
                         {formatCurrency(
                           nextInvoice.breakdown.singlePurchasesTotal
@@ -751,7 +751,7 @@ export function CardDetailView({
                     <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       Parcelas ativas do mês ({nextInvoice.breakdown.installmentsCount})
                     </span>
-                    <span className="font-medium tabular-nums">
+                    <span className="font-medium tabular-nums shrink-0 whitespace-nowrap">
                       <SensitiveValue>
                         {formatCurrency(
                           nextInvoice.breakdown.installmentsTotal
@@ -763,7 +763,7 @@ export function CardDetailView({
                     <span className="text-light-on-surface-variant dark:text-dark-on-surface-variant">
                       Assinaturas e recorrentes ({nextInvoice.breakdown.recurringCount})
                     </span>
-                    <span className="font-medium tabular-nums">
+                    <span className="font-medium tabular-nums shrink-0 whitespace-nowrap">
                       <SensitiveValue>
                         {formatCurrency(nextInvoice.breakdown.recurringTotal)}
                       </SensitiveValue>
@@ -791,11 +791,11 @@ export function CardDetailView({
 
             {/* Barra de limite real usado vs disponivel */}
             <div className="flex flex-col gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant dark:border-dark-outline-variant">
-              <div className="flex items-center justify-between gap-gutter-sm">
+              <div className="flex flex-wrap items-center justify-between gap-x-gutter-sm gap-y-0.5">
                 <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   Limite comprometido (faturas e parcelas em aberto)
                 </span>
-                <span className="font-body text-body-sm tabular-nums shrink-0">
+                <span className="font-body text-body-sm tabular-nums">
                   <SensitiveValue>
                     {formatCurrency(limitStats.usedLimit)}
                   </SensitiveValue>{" "}
@@ -820,7 +820,7 @@ export function CardDetailView({
                   }`}
                 />
               </div>
-              <div className="flex items-center justify-between gap-gutter-sm">
+              <div className="flex flex-wrap items-center justify-between gap-x-gutter-sm gap-y-0.5">
                 <span className="font-body text-body-sm text-light-primary dark:text-dark-primary tabular-nums">
                   {limitStats.usedPercent}% usado
                 </span>
@@ -866,8 +866,8 @@ export function CardDetailView({
 
         {/* Coluna direita: Itens da Fatura Selecionada */}
         <div className="lg:col-span-7 flex flex-col gap-gutter-md min-w-0">
-          <div className="flex items-center justify-between gap-gutter-md">
-            <div className="flex flex-col gap-0.5">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-md">
+            <div className="flex flex-col gap-0.5 min-w-0">
               <h3 className="font-display text-headline-md leading-tight">
                 Lançamentos da Fatura
               </h3>
@@ -937,9 +937,9 @@ export function CardDetailView({
                     <button
                       type="button"
                       onClick={() => openEditTransaction(tx)}
-                      className="w-full py-gutter-md flex items-center justify-between gap-gutter-md text-left transition-editorial hover:opacity-80"
+                      className="w-full py-gutter-md flex items-center justify-between gap-gutter-sm min-[400px]:gap-gutter-md text-left transition-editorial hover:opacity-80"
                     >
-                      <div className="flex items-center gap-gutter-md min-w-0">
+                      <div className="flex items-center gap-gutter-sm min-[400px]:gap-gutter-md min-w-0">
                         <div
                           className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant"
                           style={
@@ -994,13 +994,13 @@ export function CardDetailView({
                       </div>
 
                       <div className="flex flex-col items-end shrink-0">
-                        <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+                        <span className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface tabular-nums whitespace-nowrap">
                           <SensitiveValue>
                             {formatCurrency(item.amount)}
                           </SensitiveValue>
                         </span>
                         {item.kind === "installment" && (
-                          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums">
+                          <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant tabular-nums whitespace-nowrap">
                             Total:{" "}
                             <SensitiveValue>
                               {formatCurrency(Number(tx.total_amount))}

@@ -271,7 +271,7 @@ export function HomeDashboard({
             {/* Barra discreta e motivadora da Meta Global Mensal */}
             {monthlyGoal > 0 ? (
               <div className="flex flex-col gap-gutter-sm pb-gutter-md mb-gutter-md border-b border-light-outline-variant dark:border-dark-outline-variant">
-                <div className="flex items-center justify-between gap-gutter-sm">
+                <div className="flex flex-wrap items-center justify-between gap-x-gutter-sm gap-y-1">
                   <div className="flex items-center gap-gutter-xs min-w-0">
                     <Target
                       className="w-3.5 h-3.5 text-light-on-surface-variant dark:text-dark-on-surface-variant shrink-0"
@@ -336,7 +336,7 @@ export function HomeDashboard({
                   }`}
                 />
               </div>
-              <div className="flex items-center justify-between gap-gutter-sm">
+              <div className="flex flex-wrap items-center justify-between gap-x-gutter-sm gap-y-0.5">
                 <span className="font-body text-body-sm text-light-primary dark:text-dark-primary tabular-nums">
                   {totalCreditLimit > 0
                     ? `${limitUsagePercent}% do limite dos cartões em uso`
@@ -781,7 +781,7 @@ export function HomeDashboard({
           aria-labelledby="recent-transactions-title"
           className="flex flex-col gap-gutter-md"
         >
-          <div className="flex items-center justify-between gap-gutter-md">
+          <div className="flex flex-wrap items-center justify-between gap-gutter-sm">
             <h2
               id="recent-transactions-title"
               className="font-display text-headline-md text-light-on-surface dark:text-dark-on-surface"

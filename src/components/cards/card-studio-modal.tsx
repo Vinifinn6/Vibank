@@ -239,7 +239,7 @@ export function CardStudioModal({
       onClick={onClose}
     >
       <div
-        className="w-full sm:max-w-2xl bg-light-surface-container-lowest dark:bg-dark-surface-container border-t sm:border border-light-outline-variant dark:border-dark-outline-variant rounded-t-xl sm:rounded-xl shadow-[var(--shadow-floating)] max-h-[92vh] flex flex-col overflow-hidden"
+        className="w-full sm:max-w-2xl bg-light-surface-container-lowest dark:bg-dark-surface-container border-t sm:border border-light-outline-variant dark:border-dark-outline-variant rounded-t-xl sm:rounded-xl shadow-[var(--shadow-floating)] max-h-[92dvh] flex flex-col overflow-hidden sheet-safe"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cabecalho fixo */}
@@ -518,7 +518,7 @@ export function CardStudioModal({
           {/* Bandeira discreta */}
           <div className="flex flex-col gap-gutter-sm">
             <span className="font-label text-label-lg">Bandeira discreta</span>
-            <div className="grid grid-cols-4 gap-gutter-sm">
+            <div className="grid grid-cols-2 min-[380px]:grid-cols-4 gap-gutter-sm">
               {CARD_BRANDS.map((brand) => {
                 const selected = brandId === brand.id;
                 return (
