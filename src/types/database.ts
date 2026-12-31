@@ -161,6 +161,7 @@ export interface Receivable {
   is_recurring: boolean;
   status: "pending" | "received";
   received_at: string | null;
+  linked_transaction_id?: string | null;
   created_at: string;
   updated_at: string;
 }

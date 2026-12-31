@@ -272,11 +272,15 @@ CREATE TABLE IF NOT EXISTS public.receivables (
   is_recurring BOOLEAN NOT NULL DEFAULT FALSE,
   status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'received')),
   received_at TIMESTAMPTZ,
+  linked_transaction_id UUID REFERENCES public.transactions(id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX IF NOT EXISTS idx_receivables_user_status ON public.receivables(user_id, status, expected_date);
+CREATE INDEX IF NOT EXISTS idx_receivables_linked_transaction_id
+  ON public.receivables(linked_transaction_id)
+  WHERE linked_transaction_id IS NOT NULL;
 
 ALTER TABLE public.receivables ENABLE ROW LEVEL SECURITY;
 

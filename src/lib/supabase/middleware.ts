@@ -2,13 +2,21 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "./env";
 
-const PUBLIC_PATHS = ["/login", "/auth/callback", "/api/cron"];
+const PUBLIC_PATHS = [
+  "/login",
+  "/auth/callback",
+  "/api/cron",
+  "/api/telegram/webhook",
+];
 
 export async function updateSession(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
-  // Rotas de cron autenticam via CRON_SECRET proprio e nao dependem de sessao de cookie
-  if (pathname.startsWith("/api/cron")) {
+  // Rotas de cron e webhook do Telegram possuem autenticacao propria por cabecalho/segredo
+  if (
+    pathname.startsWith("/api/cron") ||
+    pathname.startsWith("/api/telegram/webhook")
+  ) {
     return NextResponse.next({ request });
   }
 
