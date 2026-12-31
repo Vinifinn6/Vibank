@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { CardDetailView } from "@/components/cards/card-detail-view";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getRequestUser } from "@/lib/supabase/server";
 import type {
   Card,
   Category,
@@ -25,9 +25,7 @@ export default async function CardDetailPage({
     notFound();
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getRequestUser();
 
   if (!user) {
     notFound();

@@ -1,5 +1,5 @@
 import { AccountsManager } from "@/components/accounts/accounts-manager";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getRequestUser } from "@/lib/supabase/server";
 import type { Account, Transaction } from "@/types/database";
 
 export const metadata = {
@@ -13,9 +13,7 @@ export default async function ContasPage() {
   let transactions: Transaction[] = [];
 
   if (supabase) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getRequestUser();
 
     if (user) {
       const [accountsRes, transactionsRes] = await Promise.all([

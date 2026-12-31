@@ -170,6 +170,7 @@ export function AppPreferencesProvider({
     useState<OpenQuickAddOptions | null>(null);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const isSyncInFlightRef = useRef(false);
+  const lastSyncTimestampRef = useRef(0);
 
   // Sincroniza dados quando o Server Component re-renderiza via router.refresh()
   useEffect(() => {
@@ -229,15 +230,23 @@ export function AppPreferencesProvider({
     } catch {
       // Mantem lista atual caso esteja offline
     } finally {
+      lastSyncTimestampRef.current = Date.now();
       isSyncInFlightRef.current = false;
       setIsSyncingNotifications(false);
     }
   }, [profile?.id]);
 
-  // Sincroniza automaticamente ao entrar no app e quando dados iniciais mudam apos router.refresh()
+  // Sincroniza notificacoes em segundo plano sem competir com a abertura inicial ou troca de abas
   useEffect(() => {
     if (!profile?.id) return;
-    void syncNotifications();
+    const now = Date.now();
+    if (now - lastSyncTimestampRef.current < 30_000) return;
+
+    const timer = window.setTimeout(() => {
+      void syncNotifications();
+    }, 1500);
+
+    return () => window.clearTimeout(timer);
   }, [profile?.id, initialCards, initialCategories, initialAccounts, syncNotifications]);
 
   // Sincroniza preferencia inicial do perfil ou localStorage

@@ -1,5 +1,5 @@
 import { ReportsDashboard } from "@/components/reports/reports-dashboard";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getRequestUser } from "@/lib/supabase/server";
 import type {
   Budget,
   Card,
@@ -33,9 +33,7 @@ export default async function RelatoriosPage({
   let budgets: Budget[] = [];
 
   if (supabase) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getRequestUser();
 
     if (user) {
       const [

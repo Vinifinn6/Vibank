@@ -4,7 +4,7 @@ import {
   getMonthlyExpenseEntries,
   getMonthlyIncomeCents,
 } from "@/lib/reports-engine";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getRequestUser } from "@/lib/supabase/server";
 import type {
   Budget,
   Card,
@@ -36,9 +36,7 @@ export default async function HomePage() {
   let monthlyGoal = 0;
 
   if (supabase) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getRequestUser();
 
     if (user) {
       const [

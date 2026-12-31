@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Mantem abas recem visitadas em cache local por 30s para troca instantanea
+    // (qualquer router.refresh() apos salvar/editar invalida imediatamente)
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
+  },
   images: {
     remotePatterns: [
       {

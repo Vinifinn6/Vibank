@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -13,12 +13,14 @@ import {
   HandCoins,
   Home,
   Layers,
+  LayoutGrid,
   LogOut,
   Moon,
   Plus,
   Settings,
   Sun,
   Wallet,
+  X,
 } from "lucide-react";
 import { NotificationsDrawer } from "@/components/notifications/notifications-drawer";
 import { useAppPreferences } from "@/components/providers/app-preferences-provider";
@@ -34,7 +36,22 @@ interface AppShellProps {
 interface NavItem {
   href: string;
   label: string;
+  subtitle: string;
   icon: typeof Home;
+}
+
+const PRIMARY_MOBILE_ROUTES = new Set(["/", "/parcelas", "/relatorios"]);
+
+function isEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  const tag = target.tagName;
+  if (tag === "TEXTAREA" || tag === "SELECT") return true;
+  if (tag === "INPUT") {
+    const type = (target as HTMLInputElement).type;
+    return !["checkbox", "radio", "button", "submit", "reset"].includes(type);
+  }
+  return false;
 }
 
 export function AppShell({ children, userEmail }: AppShellProps) {
@@ -47,31 +64,198 @@ export function AppShell({ children, userEmail }: AppShellProps) {
     togglePrivacyMode,
     profile,
     unreadCount,
+    isQuickAddOpen,
+    isNotificationsOpen,
     openQuickAdd,
     setIsNotificationsOpen,
   } = useAppPreferences();
 
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+  const [isScrollingDown, setIsScrollingDown] = useState(false);
+  const [isKeyboardOrInputFocused, setIsKeyboardOrInputFocused] =
+    useState(false);
+
+  const lastScrollYRef = useRef(0);
+  const scrollRafRef = useRef<number | null>(null);
 
   const navItems = useMemo<NavItem[]>(() => {
     const items: NavItem[] = [
-      { href: "/", label: "Início", icon: Home },
-      { href: "/cartoes", label: "Cartões", icon: CreditCard },
+      {
+        href: "/",
+        label: "Início",
+        subtitle: "Resumo do mês",
+        icon: Home,
+      },
+      {
+        href: "/cartoes",
+        label: "Cartões",
+        subtitle: "Faturas e limites",
+        icon: CreditCard,
+      },
     ];
     if (profile?.enable_income_balance) {
-      items.push({ href: "/contas", label: "Contas", icon: Wallet });
+      items.push({
+        href: "/contas",
+        label: "Contas",
+        subtitle: "Saldos e entradas",
+        icon: Wallet,
+      });
     }
-    items.push({ href: "/parcelas", label: "Parcelas", icon: Layers });
+    items.push({
+      href: "/parcelas",
+      label: "Parcelas",
+      subtitle: "Linha do alívio",
+      icon: Layers,
+    });
     if (profile?.enable_receivables) {
-      items.push({ href: "/receber", label: "A Receber", icon: HandCoins });
+      items.push({
+        href: "/receber",
+        label: "A Receber",
+        subtitle: "Rateios e cobranças",
+        icon: HandCoins,
+      });
     }
     items.push(
-      { href: "/relatorios", label: "Relatórios", icon: BarChart2 },
-      { href: "/extrato", label: "Extrato", icon: FileText },
-      { href: "/ajustes", label: "Ajustes", icon: Settings }
+      {
+        href: "/relatorios",
+        label: "Relatórios",
+        subtitle: "Gráficos e metas",
+        icon: BarChart2,
+      },
+      {
+        href: "/extrato",
+        label: "Extrato",
+        subtitle: "Histórico e CSV",
+        icon: FileText,
+      },
+      {
+        href: "/ajustes",
+        label: "Ajustes",
+        subtitle: "Perfil e módulos",
+        icon: Settings,
+      }
     );
     return items;
   }, [profile?.enable_income_balance, profile?.enable_receivables]);
+
+  // Limpa estado otimista e reexibe a barra ao concluir a troca de rota
+  useEffect(() => {
+    setPendingHref(null);
+    setIsMobileMenuOpen(false);
+    setIsScrollingDown(false);
+    lastScrollYRef.current = window.scrollY || 0;
+  }, [pathname]);
+
+  // Fallback de seguranca caso uma navegacao seja cancelada
+  useEffect(() => {
+    if (!pendingHref) return;
+    const timeout = window.setTimeout(() => setPendingHref(null), 6000);
+    return () => window.clearTimeout(timeout);
+  }, [pendingHref]);
+
+  // Prefetch suave das abas ativas em segundo plano para acelerar trocas de tela
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      for (const item of navItems) {
+        if (item.href !== pathname) {
+          router.prefetch(item.href);
+        }
+      }
+    }, 900);
+    return () => window.clearTimeout(timer);
+  }, [navItems, pathname, router]);
+
+  // Barra flutuante dinamica: oculta ao rolar para baixo e reaparece ao rolar para cima
+  useEffect(() => {
+    lastScrollYRef.current = window.scrollY || 0;
+
+    const handleScroll = () => {
+      if (scrollRafRef.current !== null) return;
+      scrollRafRef.current = window.requestAnimationFrame(() => {
+        scrollRafRef.current = null;
+        const currentY = Math.max(0, window.scrollY || 0);
+        const delta = currentY - lastScrollYRef.current;
+        const docHeight = document.documentElement.scrollHeight;
+        const nearBottom = window.innerHeight + currentY >= docHeight - 48;
+
+        if (currentY <= 48 || nearBottom) {
+          setIsScrollingDown(false);
+          lastScrollYRef.current = currentY;
+          return;
+        }
+
+        if (delta > 14 && currentY > 72) {
+          setIsScrollingDown(true);
+          lastScrollYRef.current = currentY;
+        } else if (delta < -10) {
+          setIsScrollingDown(false);
+          lastScrollYRef.current = currentY;
+        }
+      });
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+      if (scrollRafRef.current !== null) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+      }
+    };
+  }, []);
+
+  // Oculta a barra flutuante automaticamente quando um campo de texto/teclado mobile estiver aberto
+  useEffect(() => {
+    const handleFocusIn = (event: FocusEvent) => {
+      if (isEditableElement(event.target)) {
+        setIsKeyboardOrInputFocused(true);
+      }
+    };
+
+    const handleFocusOut = () => {
+      window.setTimeout(() => {
+        if (!isEditableElement(document.activeElement)) {
+          setIsKeyboardOrInputFocused(false);
+        }
+      }, 120);
+    };
+
+    const handleViewportResize = () => {
+      if (!window.visualViewport) return;
+      const ratio = window.visualViewport.height / window.innerHeight;
+      if (ratio < 0.76) {
+        setIsKeyboardOrInputFocused(true);
+      } else if (!isEditableElement(document.activeElement)) {
+        setIsKeyboardOrInputFocused(false);
+      }
+    };
+
+    document.addEventListener("focusin", handleFocusIn);
+    document.addEventListener("focusout", handleFocusOut);
+    window.visualViewport?.addEventListener("resize", handleViewportResize);
+
+    return () => {
+      document.removeEventListener("focusin", handleFocusIn);
+      document.removeEventListener("focusout", handleFocusOut);
+      window.visualViewport?.removeEventListener(
+        "resize",
+        handleViewportResize
+      );
+    };
+  }, []);
+
+  // Fecha o menu mobile com ESC
+  useEffect(() => {
+    if (!isMobileMenuOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isMobileMenuOpen]);
 
   const firstName = getFirstName(profile?.full_name, userEmail);
   const initials = getInitials(profile?.full_name, userEmail);
@@ -89,13 +273,49 @@ export function AppShell({ children, userEmail }: AppShellProps) {
     }
   }
 
+  const effectivePath = pendingHref ?? pathname;
+
   function isActiveRoute(href: string) {
-    if (href === "/") return pathname === "/";
-    return pathname.startsWith(href);
+    if (href === "/") return effectivePath === "/";
+    return effectivePath.startsWith(href);
   }
+
+  function handleNavClick(href: string) {
+    setIsMobileMenuOpen(false);
+    if (href !== pathname) {
+      setPendingHref(href);
+    }
+  }
+
+  const isSecondaryMobileRoute = useMemo(() => {
+    if (effectivePath === "/") return false;
+    for (const primary of PRIMARY_MOBILE_ROUTES) {
+      if (primary !== "/" && effectivePath.startsWith(primary)) {
+        return false;
+      }
+    }
+    return true;
+  }, [effectivePath]);
+
+  const shouldHideBottomBar =
+    !isMobileMenuOpen &&
+    (isScrollingDown ||
+      isKeyboardOrInputFocused ||
+      isQuickAddOpen ||
+      isNotificationsOpen);
 
   return (
     <div className="min-h-screen flex bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface overflow-x-clip">
+      {/* Barra fina de feedback imediato durante troca de aba */}
+      {pendingHref && (
+        <div
+          aria-hidden="true"
+          className="fixed top-0 left-0 right-0 h-[2.5px] z-[60] bg-light-primary/25 dark:bg-dark-primary/25 overflow-hidden pointer-events-none"
+        >
+          <div className="h-full w-2/3 bg-light-primary dark:bg-dark-primary animate-pulse rounded-r-full" />
+        </div>
+      )}
+
       {/* Sidebar Desktop (visivel a partir de lg) */}
       <aside
         aria-label="Navegação lateral"
@@ -105,6 +325,8 @@ export function AppShell({ children, userEmail }: AppShellProps) {
           {/* Marca Aureo */}
           <Link
             href="/"
+            prefetch={true}
+            onClick={() => handleNavClick("/")}
             className="flex items-center gap-gutter-md px-gutter-sm group"
           >
             <div className="w-10 h-10 rounded-full bg-light-primary-container dark:bg-dark-primary-container border border-light-outline-variant dark:border-dark-outline-variant flex items-center justify-center shrink-0">
@@ -142,6 +364,8 @@ export function AppShell({ children, userEmail }: AppShellProps) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={true}
+                  onClick={() => handleNavClick(item.href)}
                   aria-current={active ? "page" : undefined}
                   className={`flex items-center gap-gutter-md px-gutter-md py-2.5 rounded-DEFAULT font-label text-label-lg transition-editorial ${
                     active
@@ -205,6 +429,8 @@ export function AppShell({ children, userEmail }: AppShellProps) {
               {/* Avatar visivel no cabecalho mobile */}
               <Link
                 href="/ajustes"
+                prefetch={true}
+                onClick={() => handleNavClick("/ajustes")}
                 aria-label="Abrir perfil e ajustes"
                 className="lg:hidden shrink-0"
               >
@@ -316,9 +542,15 @@ export function AppShell({ children, userEmail }: AppShellProps) {
               {/* Atalho de Ajustes no Cabecalho Mobile */}
               <Link
                 href="/ajustes"
+                prefetch={true}
+                onClick={() => handleNavClick("/ajustes")}
                 aria-label="Abrir ajustes"
                 title="Ajustes"
-                className="lg:hidden inline-flex items-center justify-center w-9 h-9 min-[400px]:w-10 min-[400px]:h-10 rounded-full bg-light-surface-container-lowest dark:bg-dark-surface-container border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface transition-editorial hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary"
+                className={`lg:hidden inline-flex items-center justify-center w-9 h-9 min-[400px]:w-10 min-[400px]:h-10 rounded-full border transition-editorial focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary ${
+                  isActiveRoute("/ajustes")
+                    ? "bg-light-primary-container dark:bg-dark-primary-container border-light-primary/30 dark:border-dark-primary/30 text-light-on-primary-container dark:text-dark-on-primary-container"
+                    : "bg-light-surface-container-lowest dark:bg-dark-surface-container border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                }`}
               >
                 <Settings className="w-4 h-4" strokeWidth={1.5} />
               </Link>
@@ -332,17 +564,140 @@ export function AppShell({ children, userEmail }: AppShellProps) {
         </div>
       </div>
 
-      {/* Barra de Navegacao Inferior Flutuante acima da barra de gestos (Mobile / Tablet) */}
+      {/* Painel Mobile "Todas as abas" (mesmas abas completas da Sidebar do PC) */}
+      {isMobileMenuOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mobile-nav-sheet-title"
+          className="lg:hidden fixed inset-0 z-50 bg-deep-charcoal/45 backdrop-blur-[2px] flex items-end justify-center"
+          onClick={() => setIsMobileMenuOpen(false)}
+        >
+          <div
+            className="w-full max-w-md bg-light-surface-container-lowest dark:bg-dark-surface-container border-t border-light-outline-variant dark:border-dark-outline-variant rounded-t-2xl shadow-[var(--shadow-floating)] px-gutter-xl pt-gutter-lg sheet-safe-padded flex flex-col gap-gutter-lg max-h-[82dvh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Alca visual discreta */}
+            <div className="flex justify-center">
+              <span
+                aria-hidden="true"
+                className="w-10 h-1 rounded-full bg-light-outline-variant dark:bg-dark-outline-variant"
+              />
+            </div>
+
+            <div className="flex items-center justify-between gap-gutter-md">
+              <div className="flex flex-col">
+                <h2
+                  id="mobile-nav-sheet-title"
+                  className="font-display text-headline-md leading-tight text-light-on-surface dark:text-dark-on-surface"
+                >
+                  Todas as abas
+                </h2>
+                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+                  Acesso completo ao seu caderno financeiro
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsMobileMenuOpen(false)}
+                aria-label="Fechar menu de abas"
+                className="w-9 h-9 rounded-full bg-light-surface-container dark:bg-dark-surface-container-high flex items-center justify-center text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface transition-editorial shrink-0"
+              >
+                <X className="w-4 h-4" strokeWidth={1.5} />
+              </button>
+            </div>
+
+            {/* Grade completa com todas as abas ativas (identicas ao PC) */}
+            <div className="grid grid-cols-2 gap-gutter-sm">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                const active = isActiveRoute(item.href);
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    prefetch={true}
+                    onClick={() => handleNavClick(item.href)}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-gutter-md p-gutter-md rounded-lg border transition-editorial active:scale-[0.98] ${
+                      active
+                        ? "bg-light-primary-container dark:bg-dark-primary-container border-light-primary/35 dark:border-dark-primary/35 text-light-on-primary-container dark:text-dark-on-primary-container"
+                        : "bg-light-surface dark:bg-dark-surface-container-lowest border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface dark:text-dark-on-surface hover:bg-light-surface-container dark:hover:bg-dark-surface-container-high"
+                    }`}
+                  >
+                    <span
+                      className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${
+                        active
+                          ? "bg-light-primary/15 dark:bg-dark-primary/20 text-light-primary dark:text-dark-primary"
+                          : "bg-light-surface-container dark:bg-dark-surface-container-high text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" strokeWidth={1.5} />
+                    </span>
+                    <div className="flex flex-col min-w-0">
+                      <span className="font-label text-label-lg leading-tight truncate">
+                        {item.label}
+                      </span>
+                      <span
+                        className={`font-body text-[11px] leading-tight truncate ${
+                          active
+                            ? "text-light-on-primary-container/80 dark:text-dark-on-primary-container/80"
+                            : "text-light-on-surface-variant dark:text-dark-on-surface-variant"
+                        }`}
+                      >
+                        {item.subtitle}
+                      </span>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+
+            {/* Rodape discreto do menu mobile: conta + sair */}
+            <div className="flex items-center justify-between gap-gutter-md pt-gutter-md border-t border-light-outline-variant dark:border-dark-outline-variant">
+              <div className="flex flex-col min-w-0">
+                <span className="font-title text-title-md truncate">
+                  {profile?.full_name || firstName}
+                </span>
+                <span className="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant truncate">
+                  {userEmail || "Conta pessoal"}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleSignOut}
+                disabled={isSigningOut}
+                className="inline-flex items-center gap-gutter-xs px-gutter-md h-9 rounded-full border border-light-outline-variant dark:border-dark-outline-variant text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface font-label text-label-sm transition-editorial shrink-0"
+              >
+                <LogOut className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <span>{isSigningOut ? "Saindo..." : "Sair"}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Barra de Navegacao Inferior Flutuante Dinamica (oculta ao rolar para baixo e ao digitar) */}
       <nav
         aria-label="Navegação principal"
-        className="lg:hidden fixed bottom-safe-nav left-1/2 -translate-x-1/2 w-[calc(100%-24px)] min-[400px]:w-[calc(100%-32px)] max-w-md z-40"
+        aria-hidden={shouldHideBottomBar}
+        className={`lg:hidden fixed bottom-safe-nav left-1/2 -translate-x-1/2 w-[calc(100%-24px)] min-[400px]:w-[calc(100%-32px)] max-w-md z-40 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform ${
+          shouldHideBottomBar
+            ? "translate-y-[145%] opacity-0 pointer-events-none"
+            : "translate-y-0 opacity-100"
+        }`}
       >
         <div className="bg-light-surface-container-lowest/95 dark:bg-dark-surface-container/95 backdrop-blur-md border border-light-outline-variant dark:border-dark-outline-variant rounded-full px-2.5 min-[390px]:px-gutter-md py-gutter-sm shadow-[var(--shadow-floating)] grid grid-cols-5 items-center">
           {/* Início */}
           <Link
             href="/"
+            prefetch={true}
+            onClick={() => handleNavClick("/")}
             aria-current={isActiveRoute("/") ? "page" : undefined}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 min-w-0 transition-editorial ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 min-w-0 transition-editorial active:scale-95 ${
               isActiveRoute("/")
                 ? "text-light-primary dark:text-dark-primary"
                 : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
@@ -357,8 +712,10 @@ export function AppShell({ children, userEmail }: AppShellProps) {
           {/* Parcelas */}
           <Link
             href="/parcelas"
+            prefetch={true}
+            onClick={() => handleNavClick("/parcelas")}
             aria-current={isActiveRoute("/parcelas") ? "page" : undefined}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 min-w-0 transition-editorial ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 min-w-0 transition-editorial active:scale-95 ${
               isActiveRoute("/parcelas")
                 ? "text-light-primary dark:text-dark-primary"
                 : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
@@ -385,8 +742,10 @@ export function AppShell({ children, userEmail }: AppShellProps) {
           {/* Relatorios */}
           <Link
             href="/relatorios"
+            prefetch={true}
+            onClick={() => handleNavClick("/relatorios")}
             aria-current={isActiveRoute("/relatorios") ? "page" : undefined}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 min-w-0 transition-editorial ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 min-w-0 transition-editorial active:scale-95 ${
               isActiveRoute("/relatorios")
                 ? "text-light-primary dark:text-dark-primary"
                 : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
@@ -398,21 +757,23 @@ export function AppShell({ children, userEmail }: AppShellProps) {
             </span>
           </Link>
 
-          {/* Ajustes */}
-          <Link
-            href="/ajustes"
-            aria-current={isActiveRoute("/ajustes") ? "page" : undefined}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 min-w-0 transition-editorial ${
-              isActiveRoute("/ajustes")
+          {/* Menu completo (Cartoes, Contas, A Receber, Extrato, Ajustes...) */}
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+            aria-expanded={isMobileMenuOpen}
+            aria-label="Abrir todas as abas"
+            className={`relative flex flex-col items-center justify-center gap-0.5 py-1 min-w-0 transition-editorial active:scale-95 ${
+              isMobileMenuOpen || isSecondaryMobileRoute
                 ? "text-light-primary dark:text-dark-primary"
                 : "text-light-on-surface-variant dark:text-dark-on-surface-variant hover:text-light-on-surface dark:hover:text-dark-on-surface"
             }`}
           >
-            <Settings className="w-5 h-5" strokeWidth={1.5} />
+            <LayoutGrid className="w-5 h-5" strokeWidth={1.5} />
             <span className="font-label text-[11px] min-[390px]:text-label-sm leading-tight truncate">
-              Ajustes
+              Menu
             </span>
-          </Link>
+          </button>
         </div>
       </nav>
 

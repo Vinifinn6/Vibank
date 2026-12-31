@@ -1,5 +1,5 @@
 import { InstallmentsDashboard } from "@/components/installments/installments-dashboard";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getRequestUser } from "@/lib/supabase/server";
 import type {
   Budget,
   Card,
@@ -25,9 +25,7 @@ export default async function ParcelasPage() {
   let globalBudgetId: string | null = null;
 
   if (supabase) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getRequestUser();
 
     if (user) {
       const [

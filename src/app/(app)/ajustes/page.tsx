@@ -1,5 +1,5 @@
 import { SettingsPanel } from "@/components/settings/settings-panel";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getRequestUser } from "@/lib/supabase/server";
 import type { Budget } from "@/types/database";
 
 export const metadata = {
@@ -13,9 +13,7 @@ export default async function AjustesPage() {
   let initialGlobalBudgetId: string | null = null;
 
   if (supabase) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getRequestUser();
     email = user?.email ?? "";
 
     if (user) {

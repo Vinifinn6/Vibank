@@ -4,7 +4,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { AppPreferencesProvider } from "@/components/providers/app-preferences-provider";
 import { SetupNotice } from "@/components/ui/setup-notice";
 import { getSupabaseEnv } from "@/lib/supabase/env";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getRequestUser } from "@/lib/supabase/server";
 import type {
   Account,
   Card,
@@ -31,9 +31,7 @@ export default async function AuthenticatedLayout({
     return <SetupNotice />;
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getRequestUser();
 
   if (!user) {
     redirect("/login");

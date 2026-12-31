@@ -1,5 +1,5 @@
 import { CardsManager } from "@/components/cards/cards-manager";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getRequestUser } from "@/lib/supabase/server";
 import type { Installment, Invoice, Transaction } from "@/types/database";
 
 export const metadata = {
@@ -13,9 +13,7 @@ export default async function CardsPage() {
   let invoices: Invoice[] = [];
 
   if (supabase) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getRequestUser();
 
     if (user) {
       const [txRes, instRes, invRes] = await Promise.all([

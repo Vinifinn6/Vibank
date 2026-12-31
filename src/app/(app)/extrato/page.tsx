@@ -1,5 +1,5 @@
 import { FullStatementView } from "@/components/statement/full-statement-view";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getRequestUser } from "@/lib/supabase/server";
 import type { Card, Category, Transaction } from "@/types/database";
 
 export const metadata = {
@@ -14,9 +14,7 @@ export default async function ExtratoPage() {
   let categories: Category[] = [];
 
   if (supabase) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getRequestUser();
 
     if (user) {
       const [transactionsRes, cardsRes, categoriesRes] = await Promise.all([

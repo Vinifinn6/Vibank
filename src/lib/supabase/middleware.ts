@@ -22,14 +22,21 @@ export async function updateSession(request: NextRequest) {
 
   const { url, anonKey, isConfigured } = getSupabaseEnv();
 
+  // Remove qualquer cabecalho interno forjado pelo cliente antes de validar a sessao
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.delete("x-aureo-uid");
+  requestHeaders.delete("x-aureo-uemail");
+
   // Se o .env.local ainda nao foi preenchido, permite abrir a tela amigavel de orientacao
   if (!isConfigured) {
-    return NextResponse.next({ request });
+    return NextResponse.next({ request: { headers: requestHeaders } });
   }
 
-  let supabaseResponse = NextResponse.next({
-    request,
-  });
+  let pendingCookies: Array<{
+    name: string;
+    value: string;
+    options: CookieOptions;
+  }> = [];
 
   const supabase = createServerClient(url, anonKey, {
     cookies: {
@@ -43,15 +50,11 @@ export async function updateSession(request: NextRequest) {
           options: CookieOptions;
         }>
       ) {
+        pendingCookies = cookiesToSet;
         cookiesToSet.forEach(({ name, value }) =>
           request.cookies.set(name, value)
         );
-        supabaseResponse = NextResponse.next({
-          request,
-        });
-        cookiesToSet.forEach(({ name, value, options }) =>
-          supabaseResponse.cookies.set(name, value, options)
-        );
+        requestHeaders.set("cookie", request.cookies.toString());
       },
     },
   });
@@ -76,6 +79,19 @@ export async function updateSession(request: NextRequest) {
     homeUrl.pathname = "/";
     return NextResponse.redirect(homeUrl);
   }
+
+  if (user) {
+    requestHeaders.set("x-aureo-uid", user.id);
+    requestHeaders.set("x-aureo-uemail", user.email ?? "");
+  }
+
+  const supabaseResponse = NextResponse.next({
+    request: { headers: requestHeaders },
+  });
+
+  pendingCookies.forEach(({ name, value, options }) =>
+    supabaseResponse.cookies.set(name, value, options)
+  );
 
   return supabaseResponse;
 }

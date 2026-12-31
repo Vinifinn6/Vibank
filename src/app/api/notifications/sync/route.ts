@@ -3,7 +3,7 @@ import {
   generateAlertsForUser,
   getTodayInBrazilYMD,
 } from "@/lib/notifications-engine";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getRequestUser } from "@/lib/supabase/server";
 import type {
   Budget,
   Card,
@@ -27,9 +27,7 @@ export async function POST() {
     );
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getRequestUser();
 
   if (!user) {
     return NextResponse.json({ error: "Não autenticado." }, { status: 401 });

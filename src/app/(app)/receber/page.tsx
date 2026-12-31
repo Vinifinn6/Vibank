@@ -1,5 +1,5 @@
 import { ReceivablesManager } from "@/components/receivables/receivables-manager";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getRequestUser } from "@/lib/supabase/server";
 import type { Receivable } from "@/types/database";
 
 export const metadata = {
@@ -12,9 +12,7 @@ export default async function ReceberPage() {
   let receivables: Receivable[] = [];
 
   if (supabase) {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getRequestUser();
 
     if (user) {
       const { data } = await supabase
